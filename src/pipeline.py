@@ -42,9 +42,12 @@ def decide(tup, role, actor="me", execute=True, log=True):
     tool_result = None
     if decision == ALLOW and execute:
         try:
-            tool_result = tools.run_tool(tup.get("action"), tup.get("target"),
+            # "me" means the caller, so a self-action runs on the caller's own account
+            target = actor if policy.get("is_self") and actor else tup.get("target")
+            tool_result = tools.run_tool(tup.get("action"), target,
                                          permission_level=tup.get("permission_level"),
-                                         resource=tup.get("resource"))
+                                         resource=tup.get("resource"),
+                                         amount=tup.get("amount"), actor=actor)
         except Exception as e:
             tool_result = {"ok": False, "detail": f"tool crashed: {type(e).__name__}"}
 
