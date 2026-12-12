@@ -202,6 +202,7 @@ div[data-baseweb="select"] > div, div[data-baseweb="input"] > div, .stTextInput 
 .stButton>button:hover { transform:translate(1px,1px); box-shadow:2px 2px 0 var(--ink); color:var(--ink); border-color:var(--ink); }
 .stButton>button:active { transform:translate(3px,3px); box-shadow:none; }
 .stButton>button[kind="primary"] { background:var(--indigo); color:#fff; }
+.stButton>button:disabled { opacity:.4; box-shadow:none; }
 
 /* cards: cream, ink border, hard shadow, little folder tab on top */
 .card { position:relative; background:var(--card); border:2.5px solid var(--ink); border-radius:14px;
