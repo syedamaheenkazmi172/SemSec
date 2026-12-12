@@ -27,7 +27,8 @@ Input: one sentence in any language or style. Never raises.
      "permission_level": "<string or null; only for change_permission>",
      "requires_approval": true}
 
-If the model output is unusable, action is "invalid" (not one of the 8) or
+If the model output is unusable, or the instruction is empty or over 500
+characters, action is "invalid" (not one of the 8) or
 "error" (model unreachable / bad JSON). policy.py DENIES both.
 
 ## 2. authorize(role, tup, actor=None, log=True) -> dict   (week1/policy.py)
