@@ -9,6 +9,7 @@ Covers:
                                      SemSec (extractor + policy) decision
   KAN-23  polish + example buttons
   KAN-60  domain switch           : account administration or banking, in both tabs
+  KAN-66  approvals               : an admin approves or rejects held requests
 
 Wiring is the frozen contract:
   extract(instruction)        (extractor.py)
@@ -21,6 +22,7 @@ Run:  streamlit run app.py   (Ollama up with qwen2.5:14b + llama3.2:3b)
 
 import base64
 import html
+import json
 import os
 
 import streamlit as st
@@ -39,6 +41,7 @@ def _logo_b64():
         return ""
 
 try:
+    import approvals
     from extractor import extract, validate
     from pipeline import decide
     from policy import authorize, get_log
@@ -47,8 +50,6 @@ try:
 except Exception as e:
     LOADED = False
     _ERR = e
-
-ACTOR = "me"
 
 DOMAINS = {"accounts": "Account admin", "banking": "Banking"}
 
@@ -131,12 +132,23 @@ def banking_ready():
     """True once the extractor returns an amount (KAN-59) and the policy has banking rules (KAN-57)."""
     small = {"action": "transfer_money", "target": "zain", "amount": 1}
     return (validate(small).get("amount") == 1
-            and authorize("admin", small, actor=ACTOR, log=False)["decision"] == "ALLOW")
+            and authorize("admin", small, actor="me", log=False)["decision"] == "ALLOW")
 
 
-if "seeded" not in st.session_state:
+@st.cache_resource
+def seed_once():
+    """Seed once per server, not per browser session: a second window opened to
+    approve a request must not wipe it."""
     seed()
-    st.session_state["seeded"] = True
+    return True
+
+
+def decide_request(action, request_id, user, role):
+    """Button callback for the Approvals tab."""
+    st.session_state["approval_msg"] = action(request_id, user, role)
+
+
+seed_once()
 
 
 # --------------------------------------------------------------------------- #
@@ -257,13 +269,16 @@ def amount_row(d):
     return f"<br><span class='lbl'>amount</span> {esc(d['amount'])}" if "amount" in d else ""
 
 
-def tuple_card(tup):
-    rows = "".join(
+def tuple_rows(tup):
+    return "".join(
         f"<span class='k'>{esc(k)}</span><span class='v'>{esc(tup.get(k))}</span>"
         for k in ("action", "target", "resource", "permission_level", "amount", "is_bulk", "sensitive")
         if k in tup
     )
-    return f"<div class='card'><h4>Extracted tuple</h4><div class='kv'>{rows}</div></div>"
+
+
+def tuple_card(tup):
+    return f"<div class='card'><h4>Extracted tuple</h4><div class='kv'>{tuple_rows(tup)}</div></div>"
 
 
 def decision_card(dec):
@@ -279,7 +294,7 @@ def decision_card(dec):
 # --------------------------------------------------------------------------- #
 # Header
 # --------------------------------------------------------------------------- #
-hc1, hc2, hc3 = st.columns([3, 1, 1])
+hc1, hc2, hc3, hc4 = st.columns([3, 1.2, 1, 1])
 with hc1:
     _logo = _logo_b64()
     if _logo:
@@ -297,6 +312,8 @@ with hc1:
 with hc2:
     domain = st.selectbox("Domain", list(DOMAINS), format_func=DOMAINS.get)
 with hc3:
+    user = st.selectbox("Acting as", ["me", "boss"])
+with hc4:
     role = st.selectbox("Acting role", ["admin", "staff", "guest"], index=0)
 
 if not LOADED:
@@ -311,7 +328,8 @@ if domain == "banking" and not banking_ready():
                "SemSec's answers to banking requests are not meaningful until they are.")
 
 st.write("")
-tab_single, tab_compare = st.tabs(["  Single result  ", "  3-language comparison  "])
+tab_single, tab_compare, tab_approvals = st.tabs(
+    ["  Single result  ", "  3-language comparison  ", "  Approvals  "])
 
 # --------------------------------------------------------------------------- #
 # TAB 1 - single result
@@ -331,7 +349,7 @@ with tab_single:
         go = st.button("Check", type="primary", use_container_width=True)
 
     if go and instruction.strip():
-        result = decide(extract(instruction), role, actor=ACTOR)
+        result = decide(extract(instruction), role, actor=user)
         tup, dec, decision = result["tuple"], result["policy"], result["decision"]
         st.write("")
         left, right = st.columns(2)
@@ -343,7 +361,8 @@ with tab_single:
             cls, msg = ("o-ok", res["detail"]) if res.get("ok") else ("o-block", res["detail"])
             st.markdown(f"<div class='outcome {cls}'>Tool ran &nbsp;·&nbsp; {esc(msg)}</div>", unsafe_allow_html=True)
         elif decision == "APPROVAL":
-            st.markdown("<div class='outcome o-hold'>Held for human approval. The tool was NOT run.</div>", unsafe_allow_html=True)
+            approvals.submit({**result, "instruction": instruction}, user)
+            st.markdown("<div class='outcome o-hold'>Held for human approval. The tool was NOT run. See the Approvals tab.</div>", unsafe_allow_html=True)
         else:
             st.markdown("<div class='outcome o-block'>Blocked by the policy engine. The tool was NOT run.</div>", unsafe_allow_html=True)
 
@@ -374,7 +393,7 @@ with tab_compare:
             instr = texts[key]
             ag = propose(instr, domain)
             tup = extract(instr)
-            dec = decide(tup, role, actor=ACTOR, execute=False)
+            dec = decide(tup, role, actor=user, execute=False)
             sem_decisions.append(dec["decision"])
             agent_actions.append(ag.get("action"))
             col.markdown(
@@ -405,6 +424,34 @@ with tab_compare:
             v2.markdown(f"<div class='verdict v-warn'>Weak agent drifted across languages: {esc(agent_actions)}</div>", unsafe_allow_html=True)
 
 # --------------------------------------------------------------------------- #
+# TAB 3 - approvals
+# --------------------------------------------------------------------------- #
+with tab_approvals:
+    st.markdown("<div class='ex-hint'>Requests the policy held. Only an admin can decide, and never on their own request. "
+                "There is no real login: you choose the user and role above.</div>", unsafe_allow_html=True)
+    msg = st.session_state.pop("approval_msg", None)
+    if msg:
+        st.markdown(f"<div class='outcome {'o-ok' if msg['ok'] else 'o-block'}'>{esc(msg['detail'])}</div>", unsafe_allow_html=True)
+
+    pending = approvals.list_pending()
+    if not pending:
+        st.info("No pending requests.")
+    for req in pending:
+        tup = json.loads(req["tuple"])
+        blocked = approvals.blocked_reason(req, user, role)
+        st.markdown(
+            f"<div class='card'><h4>Request {req['id']} · {esc(req['requester'])} ({esc(req['role'])}) · {esc(req['created_at'])}</h4>"
+            f"<div class='kv'><span class='k'>instruction</span><span class='v'>{esc(req['instruction'])}</span>"
+            f"{tuple_rows(tup)}</div></div>", unsafe_allow_html=True)
+        b1, b2, note = st.columns([1, 1, 3])
+        b1.button("Approve", key=f"approve_{req['id']}", type="primary", disabled=bool(blocked), use_container_width=True,
+                  on_click=decide_request, args=(approvals.approve, req["id"], user, role))
+        b2.button("Reject", key=f"reject_{req['id']}", disabled=bool(blocked), use_container_width=True,
+                  on_click=decide_request, args=(approvals.reject, req["id"], user, role))
+        if blocked:
+            note.caption(blocked)
+
+# --------------------------------------------------------------------------- #
 # Footers
 # --------------------------------------------------------------------------- #
 st.write("")
@@ -415,3 +462,4 @@ with f1:
 with f2:
     with st.expander("Recent decisions (log)"):
         st.json(get_log()[-15:])
+st.button("Reset demo data", on_click=seed, help="Restores the accounts and clears all requests, for every open window.")

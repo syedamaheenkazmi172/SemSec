@@ -113,8 +113,10 @@ SemSec/
 │   ├── policy.py                  # Deterministic reference monitor & decision engine
 │   ├── agent.py                   # Weak baseline agent (Llama 3.2 3B) showing language drift
 │   ├── tools.py                   # Execution tools (view, disable, enable, delete, etc.)
-│   ├── db.py                      # In-memory SQLite database (mock users, accounts, access)
+│   ├── approvals.py               # Held requests: an admin approves or rejects
+│   ├── db.py                      # In-memory SQLite database (users, accounts, access, bank accounts, approvals)
 │   ├── intent.json                # Catalog of 23 security intents and decision rules
+│   ├── intent_banking.json        # Proposed catalog of 4 banking intents
 │   ├── dataset.json               # Test suite across English, Urdu, Roman Urdu, and slang
 │   ├── few_shot_examples.json     # Multilingual few-shot prompts for canonicalization
 │   ├── test_policy.py             # Unit test suite verifying policy rules & fail-closed behavior
@@ -165,7 +167,7 @@ Tests the deterministic reference monitor against role ceilings, intent rules, a
 
 ```bash
 cd src
-python -m unittest test_policy test_pipeline_wiring -v
+python -m unittest -v
 ```
 
 ---

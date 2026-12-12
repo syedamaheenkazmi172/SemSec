@@ -2,11 +2,12 @@
 db.py - the mock database. Owner: Irab.  (KAN-18)
 
 In-memory SQLite: it lives while the program runs and resets on restart,
-so every demo starts clean. Four tables:
+so every demo starts clean. Five tables:
     users    - who is TALKING to the system (the caller) and their role
     accounts - the things actions are applied TO
     access   - which account has access to which resource
     bank_accounts - mock balances in whole PKR for the banking domain (KAN-58)
+    approvals - requests held for a human, and what was decided (KAN-66)
 
 SECURITY NOTE: every query uses ? placeholders, never f-strings, so a name like
 "x'; DROP TABLE accounts;--" is treated as plain text (no SQL injection).
@@ -27,6 +28,7 @@ def init_db():
         DROP TABLE IF EXISTS accounts;
         DROP TABLE IF EXISTS access;
         DROP TABLE IF EXISTS bank_accounts;
+        DROP TABLE IF EXISTS approvals;
 
         CREATE TABLE users (
             username TEXT PRIMARY KEY,
@@ -49,6 +51,19 @@ def init_db():
                      CHECK (typeof(balance) = 'integer' AND balance >= 0),
             status   TEXT NOT NULL DEFAULT 'active'
                      CHECK (status IN ('active', 'frozen'))
+        );
+        CREATE TABLE approvals (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            requester   TEXT NOT NULL,
+            role        TEXT NOT NULL,
+            instruction TEXT NOT NULL,
+            tuple       TEXT NOT NULL,
+            status      TEXT NOT NULL DEFAULT 'pending'
+                        CHECK (status IN ('pending', 'approved', 'rejected')),
+            decided_by  TEXT,
+            outcome     TEXT,
+            created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+            decided_at  TEXT
         );
     """)
     _conn.commit()

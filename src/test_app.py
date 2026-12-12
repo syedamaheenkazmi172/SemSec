@@ -1,5 +1,5 @@
 """
-test_app.py - Dashboard tests (KAN-60). Needs streamlit, but not Ollama:
+test_app.py - Dashboard tests (KAN-60, KAN-66). Needs streamlit, but not Ollama:
 the two model calls are replaced with fixed answers.
 """
 
@@ -71,6 +71,39 @@ class TestDomains(AppCase):
         self.click(key="single_Delete an account")
         self.click("Check")
         self.assertEqual(db.get_account("zain")["status"], "disabled")
+
+
+class TestApprovalsTab(AppCase):
+    def hold(self):
+        self.tuple.update(action="change_permission", resource="permission", permission_level="admin")
+        self.click(key="single_Promote to admin")
+        self.click("Check")
+        self.assertIn("Held for human approval", self.text())
+
+    def test_own_request_blocked_then_boss_approves(self):
+        self.hold()
+        self.assertTrue(self.at.button(key="approve_1").disabled)
+        self.box("Acting as").set_value("boss").run()
+        self.box("Acting role").set_value("staff").run()
+        self.assertTrue(self.at.button(key="approve_1").disabled)
+        self.box("Acting role").set_value("admin").run()
+        self.click(key="approve_1")
+        self.assertEqual(db.get_account("zain")["permission_level"], "admin")
+        self.assertIn("No pending requests.", [i.value for i in self.at.info])
+
+    def test_reject_and_second_window(self):
+        self.hold()
+        self.at = AppTest.from_file(os.path.join(HERE, "app.py"), default_timeout=30).run()
+        self.ok()                                       # a new window must not wipe the request
+        self.box("Acting as").set_value("boss").run()
+        self.click(key="reject_1")
+        self.assertEqual(db.get_account("zain")["permission_level"], "viewer")
+        self.assertIn("No pending requests.", [i.value for i in self.at.info])
+
+    def test_reset_demo_data(self):
+        self.hold()
+        self.click("Reset demo data")
+        self.assertIn("No pending requests.", [i.value for i in self.at.info])
 
 
 class TestAgentDomains(unittest.TestCase):
