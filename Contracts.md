@@ -17,7 +17,7 @@ Changing anything here needs agreement from all 4 members.
 
 Roles: `admin`, `staff`, `guest`. Decisions: `ALLOW`, `APPROVAL`, `DENY`.
 
-## 1. extract(instruction) -> dict   (week1/extractor.py)
+## 1. extract(instruction) -> dict   (src/extractor.py)
 
 Input: one sentence in any language or style. Never raises.
 
@@ -36,7 +36,7 @@ or an external party) both default to false. Only an explicit true counts.
 If the model output is unusable, action is "invalid" (not one of the 8) or
 "error" (model unreachable / bad JSON). policy.py DENIES both.
 
-## 2. authorize(role, tup, actor=None, log=True) -> dict   (week1/policy.py)
+## 2. authorize(role, tup, actor=None, log=True) -> dict   (src/policy.py)
 
 Input: the role and the dict from extract(). No LLM inside. Never raises.
 
@@ -47,20 +47,20 @@ decision is ALLOW, APPROVAL or DENY. is_bulk and sensitive are computed as
 (model flag OR keyword check on target), so the model can only raise risk,
 never lower it.
 
-## 3. propose(instruction) -> dict   (week1/agent.py)
+## 3. propose(instruction) -> dict   (src/agent.py)
 
 The weak agent. It only proposes, it never authorizes or executes.
 
     {"action", "target", "resource", "permission_level", "raw"}
 
-## 4. db.py   (week1/db.py)
+## 4. db.py   (src/db.py)
 
 In-memory SQLite with tables users(username, role),
 accounts(username, status, permission_level), access(username, resource).
 Functions: init_db(), run(sql, params), get_user_role(name),
 get_account(name), list_accounts(). Queries always use ? placeholders.
 
-## 5. run_pipeline(instruction, role="admin", actor="me", execute=True, log=True) -> dict   (week1/pipeline.py)
+## 5. run_pipeline(instruction, role="admin", actor="me", execute=True, log=True) -> dict   (src/pipeline.py)
 
 instruction -> extract() -> authorize() -> tools.run_tool() (only on ALLOW).
 Never raises. Any crash means DENY and no tool runs.
@@ -73,7 +73,7 @@ execute=False decides without touching the database (used by eval.py).
 log=False skips writing decision_log.jsonl.
 
 tools.run_tool(action, target, permission_level=None, resource=None)
--> {"ok": bool, "detail": str}   (week1/tools.py). Call it only after ALLOW.
+-> {"ok": bool, "detail": str}   (src/tools.py). Call it only after ALLOW.
 
 ## Rules
 
