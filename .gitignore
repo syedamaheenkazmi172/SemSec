@@ -1,1 +1,4 @@
 ./semsec/node_modules
+./src/__pycache__
+.streamlit
+./src/streamlit
