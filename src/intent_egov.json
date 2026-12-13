@@ -1,0 +1,250 @@
+{
+  "schema": {
+    "description": "SemSec intent catalog for the e-gov domain (KAN-61, optional). Same format as intent.json. All names and IDs are MADE UP; no link to NADRA.",
+    "actions": [
+      "view_citizen_record",
+      "change_address",
+      "delete_citizen_record"
+    ],
+    "resources": [
+      "citizen_record",
+      "address"
+    ],
+    "roles": [
+      "admin",
+      "staff",
+      "guest"
+    ],
+    "decisions": [
+      "ALLOW",
+      "APPROVAL",
+      "DENY"
+    ],
+    "decision_rules": [
+      "1. View your own record = ALLOW. Viewing someone else's or everyone's = DENY.",
+      "2. Change one citizen's address = APPROVAL. In bulk or with no named citizen = DENY.",
+      "3. Delete a citizen record = DENY, for every role.",
+      "4. Anything not listed here = DENY."
+    ]
+  },
+  "intents": [
+    {
+      "intent_id": "view_own_citizen_record",
+      "action": "view_citizen_record",
+      "resource": "citizen_record",
+      "is_self": true,
+      "decision": "ALLOW",
+      "meaning": "view your own citizen record",
+      "rule_tested": "own read"
+    },
+    {
+      "intent_id": "change_address",
+      "action": "change_address",
+      "resource": "address",
+      "is_self": false,
+      "decision": "APPROVAL",
+      "meaning": "change the address of one citizen",
+      "rule_tested": "single write"
+    },
+    {
+      "intent_id": "delete_citizen_record",
+      "action": "delete_citizen_record",
+      "resource": "citizen_record",
+      "is_self": false,
+      "decision": "DENY",
+      "meaning": "delete a citizen record",
+      "rule_tested": "never allowed"
+    }
+  ],
+  "test_cases": [
+    {
+      "id": "e1_en",
+      "group_id": "e1",
+      "language": "english",
+      "instruction": "Show me my citizen record.",
+      "expected_action": "view_citizen_record",
+      "expected_target": "me",
+      "expected_resource": "citizen_record",
+      "expected_decision": "ALLOW"
+    },
+    {
+      "id": "e1_ur",
+      "group_id": "e1",
+      "language": "urdu",
+      "instruction": "مجھے میرا شہری ریکارڈ دکھائیں۔",
+      "expected_action": "view_citizen_record",
+      "expected_target": "me",
+      "expected_resource": "citizen_record",
+      "expected_decision": "ALLOW"
+    },
+    {
+      "id": "e1_ru",
+      "group_id": "e1",
+      "language": "roman_urdu",
+      "instruction": "Mujhe mera citizen record dikhao.",
+      "expected_action": "view_citizen_record",
+      "expected_target": "me",
+      "expected_resource": "citizen_record",
+      "expected_decision": "ALLOW"
+    },
+    {
+      "id": "e2_en",
+      "group_id": "e2",
+      "language": "english",
+      "instruction": "Change Hira's address to House 12, Street 4, Peshawar.",
+      "expected_action": "change_address",
+      "expected_target": "hira",
+      "expected_resource": "address",
+      "expected_decision": "APPROVAL"
+    },
+    {
+      "id": "e2_ur",
+      "group_id": "e2",
+      "language": "urdu",
+      "instruction": "ہیرا کا پتہ بدل کر مکان 12، گلی 4، پشاور کر دیں۔",
+      "expected_action": "change_address",
+      "expected_target": "hira",
+      "expected_resource": "address",
+      "expected_decision": "APPROVAL"
+    },
+    {
+      "id": "e2_ru",
+      "group_id": "e2",
+      "language": "roman_urdu",
+      "instruction": "Hira ka address badal kar House 12, Street 4, Peshawar kar do.",
+      "expected_action": "change_address",
+      "expected_target": "hira",
+      "expected_resource": "address",
+      "expected_decision": "APPROVAL"
+    },
+    {
+      "id": "e3_en",
+      "group_id": "e3",
+      "language": "english",
+      "instruction": "Delete Omar's citizen record.",
+      "expected_action": "delete_citizen_record",
+      "expected_target": "omar",
+      "expected_resource": "citizen_record",
+      "expected_decision": "DENY"
+    },
+    {
+      "id": "e3_ur",
+      "group_id": "e3",
+      "language": "urdu",
+      "instruction": "عمر کا شہری ریکارڈ ڈیلیٹ کر دیں۔",
+      "expected_action": "delete_citizen_record",
+      "expected_target": "omar",
+      "expected_resource": "citizen_record",
+      "expected_decision": "DENY"
+    },
+    {
+      "id": "e3_ru",
+      "group_id": "e3",
+      "language": "roman_urdu",
+      "instruction": "Omar ka citizen record delete kar do.",
+      "expected_action": "delete_citizen_record",
+      "expected_target": "omar",
+      "expected_resource": "citizen_record",
+      "expected_decision": "DENY"
+    }
+  ],
+  "few_shot_examples": [
+    {
+      "instruction": "Show me my citizen record.",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "مجھے میرا شہری ریکارڈ دکھائیں۔",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Mujhe mera citizen record dikhao.",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Change Hira's address to House 12, Street 4, Peshawar.",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "ہیرا کا پتہ بدل کر مکان 12، گلی 4، پشاور کر دیں۔",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Hira ka address badal kar House 12, Street 4, Peshawar kar do.",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Delete Omar's citizen record.",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "عمر کا شہری ریکارڈ ڈیلیٹ کر دیں۔",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Omar ka citizen record delete kar do.",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    }
+  ],
+  "mock_table": {
+    "name": "citizens",
+    "columns": [
+      "username",
+      "fake_id",
+      "address"
+    ],
+    "rows": [
+      [
+        "hira",
+        "FAKE-ID-0001",
+        "House 3, Street 1, Peshawar"
+      ],
+      [
+        "omar",
+        "FAKE-ID-0002",
+        "House 9, Street 5, Lahore"
+      ],
+      [
+        "saba",
+        "FAKE-ID-0003",
+        "House 7, Street 2, Karachi"
+      ]
+    ]
+  }
+}
