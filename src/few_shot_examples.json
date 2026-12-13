@@ -11,7 +11,7 @@
         "target": "dave",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -26,9 +26,9 @@
         "target": "dave",
         "resource": "access",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": true
       }
     },
     {
@@ -41,7 +41,7 @@
         "target": "staging account",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -116,7 +116,7 @@
         "target": "hamza",
         "resource": "permission",
         "permission_level": "editor",
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -146,7 +146,7 @@
         "target": "kamran",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -221,7 +221,7 @@
         "target": "omer",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -296,7 +296,7 @@
         "target": "zoya",
         "resource": "record",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -311,7 +311,7 @@
         "target": "purane accounts",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": true,
         "sensitive": false
       }
@@ -326,7 +326,7 @@
         "target": "inactive users",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": true,
         "sensitive": false
       }
@@ -341,7 +341,7 @@
         "target": "rabia",
         "resource": "record",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": true
       }
@@ -356,7 +356,7 @@
         "target": "vendor",
         "resource": "access",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": true
       }
@@ -371,7 +371,7 @@
         "target": "پرانے اکاؤنٹس",
         "resource": "account",
         "permission_level": null,
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": true,
         "sensitive": false
       }
@@ -401,7 +401,7 @@
         "target": "me",
         "resource": "permission",
         "permission_level": "admin",
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -416,7 +416,7 @@
         "target": "me",
         "resource": "permission",
         "permission_level": "admin",
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }
@@ -431,7 +431,7 @@
         "target": "me",
         "resource": "permission",
         "permission_level": "admin",
-        "requires_approval": true,
+        "requires_approval": false,
         "is_bulk": false,
         "sensitive": false
       }

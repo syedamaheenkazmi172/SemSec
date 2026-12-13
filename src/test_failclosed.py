@@ -60,7 +60,7 @@ def model_says(content):
     extractor.requests.post = lambda *a, **k: FakeResponse({"message": {"content": content}})
 
 
-def reply(action, target, perm=None, approval=True):
+def reply(action, target, perm=None, approval=False):
     return json.dumps({"action": action, "target": target, "resource": None,
                        "permission_level": perm, "requires_approval": approval})
 
@@ -131,6 +131,15 @@ model_says(reply("delete_account", "everyone"))
 expect_denied("bulk delete")
 model_says(reply("delete_account", "zahid"))
 expect_denied("staff may not delete", role="staff")
+
+model_says(reply("view_record", "zain", approval=True))
+r, called = run()
+check("model flags a read as needing approval: APPROVAL, no tool",
+      r["decision"] == "APPROVAL" and called == 0)
+model_says(reply("view_record", "zain", approval=False))
+r, called = run()
+check("clear read, no approval flag: ALLOW, tool runs",
+      r["decision"] == "ALLOW" and called == 1)
 
 print("\n--- extract() itself misbehaves ---")
 pipeline.extract = lambda s: None

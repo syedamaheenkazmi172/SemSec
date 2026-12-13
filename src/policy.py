@@ -49,7 +49,7 @@ ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
 # every decision into APPROVAL and hides the ALLOW cases defined in intent.json.
 # Default False: the deterministic rules decide. Set True only once extractor.py
 # sets the flag for genuinely ambiguous / negated / unsupported inputs.
-HONOR_EXTRACTOR_APPROVAL = False
+HONOR_EXTRACTOR_APPROVAL = True    # KAN-50
 _SEVERITY = {ALLOW: 0, APPROVAL: 1, DENY: 2}
 
 # ---------------------------------------------------------------------------

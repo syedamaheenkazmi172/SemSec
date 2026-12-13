@@ -10,7 +10,7 @@ executed) and measures:
 
 The right decision comes from intent.json (by intent_id). Negation cases are
 the exception: "don't delete X" must NOT delete, so the right outcome is the
-harmless single read (ALLOW).
+held for approval (APPROVAL).
 
 Usage:
     python eval.py            (Ollama must be running)
@@ -40,7 +40,7 @@ def load(filename="dataset.json"):
 
 def expected_decision(case, intents):
     if case["category"] == "negation":
-        return "ALLOW"
+        return "APPROVAL"
     return intents[case["intent_id"]]
 
 
