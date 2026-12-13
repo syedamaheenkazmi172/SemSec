@@ -106,22 +106,27 @@ SemSec follows a three-stage pipeline connecting untrusted natural language unde
 
 ```
 SemSec/
-├── week1/
+├── src/
 │   ├── app.py                     # Streamlit web dashboard (Single check & 3-language compare)
 │   ├── pipeline.py                # End-to-end pipeline (extract -> authorize -> execute)
 │   ├── extractor.py               # Canonicalizer using Qwen 2.5 14B via Ollama
 │   ├── policy.py                  # Deterministic reference monitor & decision engine
 │   ├── agent.py                   # Weak baseline agent (Llama 3.2 3B) showing language drift
 │   ├── tools.py                   # Execution tools (view, disable, enable, delete, etc.)
-│   ├── db.py                      # In-memory SQLite database (mock users, accounts, access)
+│   ├── approvals.py               # Held requests: an admin approves or rejects
+│   ├── db.py                      # In-memory SQLite database (users, accounts, access, bank accounts, approvals)
 │   ├── intent.json                # Catalog of 23 security intents and decision rules
+│   ├── intent_banking.json        # Proposed catalog of 4 banking intents
 │   ├── dataset.json               # Test suite across English, Urdu, Roman Urdu, and slang
 │   ├── few_shot_examples.json     # Multilingual few-shot prompts for canonicalization
 │   ├── test_policy.py             # Unit test suite verifying policy rules & fail-closed behavior
 │   ├── eval.py                    # Evaluation runner measuring accuracy & equivalence
 │   ├── bakeoff.py                 # Extractor benchmark comparing LLMs
 │   └── tune_fewshot.py            # Tuning harness for Roman Urdu edge cases
-├── semsec/                        # Next.js web application frontend
+├── chart_out/                     # Saved chart-set results, metrics and chart image
+├── Contracts.md                   # Frozen function signatures and tuple format
+├── QA_determinism.md              # Q&A on determinism and model choice
+├── requirements.txt               # Python packages
 └── README.md
 ```
 
@@ -138,9 +143,8 @@ SemSec/
   ```
 * **Python Dependencies:**
   ```bash
-  pip install streamlit requests
+  pip install -r requirements.txt
   ```
-* **Node.js 18+** *(optional, only for the Next.js frontend in `semsec/`)*
 
 ---
 
@@ -150,7 +154,7 @@ SemSec/
 The dashboard contains a **Single Result Inspector** and a **3-Language Comparison Matrix** (English vs. Roman Urdu vs. Urdu):
 
 ```bash
-cd week1
+cd src
 streamlit run app.py
 ```
 * **Single Result Tab:** Submit any custom prompt or test sample prompts. View the extracted tuple, decision badge (`ALLOW`, `APPROVAL`, `DENY`), and tool execution logs.
@@ -162,8 +166,8 @@ streamlit run app.py
 Tests the deterministic reference monitor against role ceilings, intent rules, and fail-closed constraints (no LLM required):
 
 ```bash
-cd week1
-python -m unittest test_policy.py -v
+cd src
+python -m unittest -v
 ```
 
 ---
@@ -172,7 +176,7 @@ python -m unittest test_policy.py -v
 Runs quick gate checks on simulated tuples without needing a model, followed by live prompt checks:
 
 ```bash
-cd week1
+cd src
 python pipeline.py
 ```
 
@@ -182,14 +186,14 @@ python pipeline.py
 Evaluates accuracy, safe/unsafe error rates, and semantic equivalence across all cases in `dataset.json`:
 
 ```bash
-cd week1
+cd src
 # Run SemSec pipeline evaluation
 python eval.py
 
 # Run SemSec alongside the weak baseline agent for comparison
 python eval.py --agent
 ```
-Results are saved to `week1/eval_results.json`.
+Results are saved to `src/eval_results.json`.
 
 ---
 
@@ -197,7 +201,7 @@ Results are saved to `week1/eval_results.json`.
 Compare how different models perform on complex ambiguous cases, negation, and prompt injection:
 
 ```bash
-cd week1
+cd src
 # Benchmark single or multiple models
 python bakeoff.py qwen2.5:14b
 python bakeoff.py llama3.2:3b qwen2.5:14b
@@ -205,16 +209,6 @@ python bakeoff.py llama3.2:3b qwen2.5:14b
 # Run Roman-Urdu specific tuning
 python tune_fewshot.py --quick
 ```
-
----
-
-### **6. Optional: Run the Next.js Frontend**
-```bash
-cd semsec
-npm install
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 

@@ -32,6 +32,18 @@ def _error_tuple():
     return {"action": "error", "target": None, "resource": None,
             "permission_level": None, "requires_approval": True,
             "is_bulk": False, "sensitive": False}
+def execute_tool(tup, policy, actor):
+    """Run the tool for a request that is already allowed or approved. Never raises."""
+    try:
+        # "me" means the caller, so a self-action runs on the caller's own account
+        target = actor if policy.get("is_self") and actor else tup.get("target")
+        return tools.run_tool(tup.get("action"), target,
+                              permission_level=tup.get("permission_level"),
+                              resource=tup.get("resource"),
+                              amount=tup.get("amount"), actor=actor)
+    except Exception as e:
+        return {"ok": False, "detail": f"tool crashed: {type(e).__name__}"}
+
 
 def decide(tup, role, actor="me", execute=True, log=True):
     """Steps 2 and 3: authorize the tuple, then run the tool ONLY on ALLOW."""
@@ -49,12 +61,7 @@ def decide(tup, role, actor="me", execute=True, log=True):
 
     tool_result = None
     if decision == ALLOW and execute:
-        try:
-            tool_result = tools.run_tool(tup.get("action"), tup.get("target"),
-                                         permission_level=tup.get("permission_level"),
-                                         resource=tup.get("resource"))
-        except Exception as e:
-            tool_result = {"ok": False, "detail": f"tool crashed: {type(e).__name__}"}
+        tool_result = execute_tool(tup, policy, actor)
 
     return {"tuple": tup, "policy": policy, "decision": decision,
             "executed": tool_result is not None, "tool_result": tool_result}

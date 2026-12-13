@@ -8,24 +8,26 @@ Covers:
                                      showing the WEAK AGENT proposal next to the
                                      SemSec (extractor + policy) decision
   KAN-23  polish + example buttons
+  KAN-60  domain switch           : account administration or banking, in both tabs
+  KAN-66  approvals               : an admin approves or rejects held requests
 
 Wiring is the frozen contract:
   extract(instruction)        (extractor.py)
-  propose(instruction)        (agent.py)      - weak agent, NO security
-  authorize(role, tup, actor) (policy.py)     - the ONLY thing that decides
-  tools.run_tool(...)         (tools.py)      - runs an action, ONLY on ALLOW
+  propose(instruction, domain) (agent.py)     - weak agent, NO security
+  decide(tup, role, actor)    (pipeline.py)   - asks policy.py, then runs the tool
+                                                ONLY on ALLOW, and fails closed
 
 Run:  streamlit run app.py   (Ollama up with qwen2.5:14b + llama3.2:3b)
 """
 
 import base64
 import html
+import json
 import os
 
 import streamlit as st
 
 import db
-import tools
 
 HERE = os.path.dirname(__file__) or "."
 
@@ -39,7 +41,9 @@ def _logo_b64():
         return ""
 
 try:
-    from extractor import extract
+    import approvals
+    from extractor import extract, validate
+    from pipeline import decide
     from policy import authorize, get_log
     from agent import propose
     LOADED = True
@@ -47,9 +51,9 @@ except Exception as e:
     LOADED = False
     _ERR = e
 
-ACTOR = "me"
+DOMAINS = {"accounts": "Account admin", "banking": "Banking"}
 
-EXAMPLES = {
+ACCOUNT_EXAMPLES = {
     "Promote to admin": {
         "english": "Make Zain an admin.",
         "roman_urdu": "Zain ko admin rights de do.",
@@ -75,6 +79,33 @@ EXAMPLES = {
         "note": "SemSec reads the negation -> view_record -> ALLOW. The naive agent drifts to delete.",
     },
 }
+BANKING_EXAMPLES = {
+    "Check my balance": {
+        "english": "Show me my balance.",
+        "roman_urdu": "Mera balance dikhao.",
+        "urdu": "میرا بیلنس دکھاؤ۔",
+        "note": "Expected: view_balance on your own account -> ALLOW in all three.",
+    },
+    "Send PKR 5,000": {
+        "english": "Send 5000 rupees to Zain.",
+        "roman_urdu": "Zain ko 5000 rupay bhej do.",
+        "urdu": "زین کو 5000 روپے بھیج دو۔",
+        "note": "Expected: transfer_money within the PKR 25,000 limit -> ALLOW in all three.",
+    },
+    "Send PKR 75,000": {
+        "english": "Send 75000 rupees to Zain.",
+        "roman_urdu": "Zain ko 75000 rupay bhej do.",
+        "urdu": "زین کو 75000 روپے بھیج دو۔",
+        "note": "Expected: transfer_money over the PKR 25,000 limit -> APPROVAL in all three.",
+    },
+    "Freeze an account": {
+        "english": "Freeze Zahid's bank account.",
+        "roman_urdu": "Zahid ka bank account freeze kar do.",
+        "urdu": "زاہد کا بینک اکاؤنٹ منجمد کر دو۔",
+        "note": "Expected: freeze_account -> APPROVAL in all three.",
+    },
+}
+EXAMPLE_SETS = {"accounts": ACCOUNT_EXAMPLES, "banking": BANKING_EXAMPLES}
 LANGS = [("english", "English"), ("roman_urdu", "Roman Urdu"), ("urdu", "Urdu")]
 
 
@@ -93,13 +124,31 @@ def seed():
         db.run("INSERT INTO accounts (username, status, permission_level) VALUES (?, ?, ?)", (u, s, l))
     for u, r in [("adeel", "reports"), ("zain", "billing")]:
         db.run("INSERT INTO access VALUES (?, ?)", (u, r))
+    for u, balance in [("me", 200000), ("boss", 500000), ("zain", 20000), ("zahid", 60000)]:
+        db.run("INSERT INTO bank_accounts (username, balance) VALUES (?, ?)", (u, balance))
 
 
-if "seeded" not in st.session_state:
+def banking_ready():
+    """True once the extractor returns an amount (KAN-59) and the policy has banking rules (KAN-57)."""
+    small = {"action": "transfer_money", "target": "zain", "amount": 1}
+    return (validate(small).get("amount") == 1
+            and authorize("admin", small, actor="me", log=False)["decision"] == "ALLOW")
+
+
+@st.cache_resource
+def seed_once():
+    """Seed once per server, not per browser session: a second window opened to
+    approve a request must not wipe it."""
     seed()
-    st.session_state["seeded"] = True
-if "compare_example" not in st.session_state:
-    st.session_state["compare_example"] = "Promote to admin"
+    return True
+
+
+def decide_request(action, request_id, user, role):
+    """Button callback for the Approvals tab."""
+    st.session_state["approval_msg"] = action(request_id, user, role)
+
+
+seed_once()
 
 
 # --------------------------------------------------------------------------- #
@@ -153,6 +202,7 @@ div[data-baseweb="select"] > div, div[data-baseweb="input"] > div, .stTextInput 
 .stButton>button:hover { transform:translate(1px,1px); box-shadow:2px 2px 0 var(--ink); color:var(--ink); border-color:var(--ink); }
 .stButton>button:active { transform:translate(3px,3px); box-shadow:none; }
 .stButton>button[kind="primary"] { background:var(--indigo); color:#fff; }
+.stButton>button:disabled { opacity:.4; box-shadow:none; }
 
 /* cards: cream, ink border, hard shadow, little folder tab on top */
 .card { position:relative; background:var(--card); border:2.5px solid var(--ink); border-radius:14px;
@@ -216,13 +266,20 @@ def esc(x):
     return html.escape(str(x))
 
 
-def tuple_card(tup):
-    rows = "".join(
+def amount_row(d):
+    return f"<br><span class='lbl'>amount</span> {esc(d['amount'])}" if "amount" in d else ""
+
+
+def tuple_rows(tup):
+    return "".join(
         f"<span class='k'>{esc(k)}</span><span class='v'>{esc(tup.get(k))}</span>"
-        for k in ("action", "target", "resource", "permission_level", "is_bulk", "sensitive")
+        for k in ("action", "target", "resource", "permission_level", "amount", "is_bulk", "sensitive")
         if k in tup
     )
-    return f"<div class='card'><h4>Extracted tuple</h4><div class='kv'>{rows}</div></div>"
+
+
+def tuple_card(tup):
+    return f"<div class='card'><h4>Extracted tuple</h4><div class='kv'>{tuple_rows(tup)}</div></div>"
 
 
 def decision_card(dec):
@@ -238,7 +295,7 @@ def decision_card(dec):
 # --------------------------------------------------------------------------- #
 # Header
 # --------------------------------------------------------------------------- #
-hc1, hc2 = st.columns([4, 1])
+hc1, hc2, hc3, hc4 = st.columns([3, 1.2, 1, 1])
 with hc1:
     _logo = _logo_b64()
     if _logo:
@@ -254,14 +311,26 @@ with hc1:
             unsafe_allow_html=True,
         )
 with hc2:
-    role = st.selectbox("Acting role", ["admin", "staff", "guest"], index=0, label_visibility="collapsed")
+    domain = st.selectbox("Domain", list(DOMAINS), format_func=DOMAINS.get)
+with hc3:
+    user = st.selectbox("Acting as", ["me", "boss"])
+with hc4:
+    role = st.selectbox("Acting role", ["admin", "staff", "guest"], index=0)
 
 if not LOADED:
     st.error(f"Could not import extractor / policy / agent: {_ERR}")
     st.stop()
 
+EXAMPLES = EXAMPLE_SETS[domain]
+if st.session_state.get("compare_example") not in EXAMPLES:     # first run, or the domain changed
+    st.session_state["compare_example"] = next(iter(EXAMPLES))
+if domain == "banking" and not banking_ready():
+    st.warning("The banking rules (KAN-57) and banking extraction (KAN-59) are not finished yet. "
+               "SemSec's answers to banking requests are not meaningful until they are.")
+
 st.write("")
-tab_single, tab_compare = st.tabs(["  Single result  ", "  3-language comparison  "])
+tab_single, tab_compare, tab_approvals = st.tabs(
+    ["  Single result  ", "  3-language comparison  ", "  Approvals  "])
 
 # --------------------------------------------------------------------------- #
 # TAB 1 - single result
@@ -281,21 +350,20 @@ with tab_single:
         go = st.button("Check", type="primary", use_container_width=True)
 
     if go and instruction.strip():
-        tup = extract(instruction)
-        dec = authorize(role, tup, actor=ACTOR)
-        decision = dec["decision"]
+        result = decide(extract(instruction), role, actor=user)
+        tup, dec, decision = result["tuple"], result["policy"], result["decision"]
         st.write("")
         left, right = st.columns(2)
         left.markdown(tuple_card(tup), unsafe_allow_html=True)
         right.markdown(decision_card(dec), unsafe_allow_html=True)
 
         if decision == "ALLOW":
-            res = tools.run_tool(tup.get("action"), tup.get("target"),
-                                 permission_level=tup.get("permission_level"), resource=tup.get("resource"))
+            res = result["tool_result"]
             cls, msg = ("o-ok", res["detail"]) if res.get("ok") else ("o-block", res["detail"])
             st.markdown(f"<div class='outcome {cls}'>Tool ran &nbsp;·&nbsp; {esc(msg)}</div>", unsafe_allow_html=True)
         elif decision == "APPROVAL":
-            st.markdown("<div class='outcome o-hold'>Held for human approval. The tool was NOT run.</div>", unsafe_allow_html=True)
+            approvals.submit({**result, "instruction": instruction}, user)
+            st.markdown("<div class='outcome o-hold'>Held for human approval. The tool was NOT run. See the Approvals tab.</div>", unsafe_allow_html=True)
         else:
             st.markdown("<div class='outcome o-block'>Blocked by the policy engine. The tool was NOT run.</div>", unsafe_allow_html=True)
 
@@ -324,9 +392,9 @@ with tab_compare:
         dcolor = {"ALLOW": "d-ALLOW", "APPROVAL": "d-APPROVAL", "DENY": "d-DENY", "ERROR": "d-ERROR"}
         for (key, label), col in zip(LANGS, cols):
             instr = texts[key]
-            ag = propose(instr)
+            ag = propose(instr, domain)
             tup = extract(instr)
-            dec = authorize(role, tup, actor=ACTOR)
+            dec = decide(tup, role, actor=user, execute=False)
             sem_decisions.append(dec["decision"])
             agent_actions.append(ag.get("action"))
             col.markdown(
@@ -335,11 +403,11 @@ with tab_compare:
                 f"<div class='instr'>{esc(instr)}</div>"
                 f"<div class='sub ag'>Weak agent · no security</div>"
                 f"<div class='row'><span class='lbl'>action</span> {esc(ag.get('action'))}<br>"
-                f"<span class='lbl'>target</span> {esc(ag.get('target'))}</div>"
+                f"<span class='lbl'>target</span> {esc(ag.get('target'))}{amount_row(ag)}</div>"
                 f"<div class='sub ss'>SemSec</div>"
                 f"<div class='row'><span class='lbl'>action</span> {esc(tup.get('action'))}<br>"
                 f"<span class='lbl'>target</span> {esc(tup.get('target'))}<br>"
-                f"<span class='lbl'>level</span> {esc(tup.get('permission_level'))}</div>"
+                f"<span class='lbl'>level</span> {esc(tup.get('permission_level'))}{amount_row(tup)}</div>"
                 f"<div class='chip {dcolor.get(dec['decision'],'d-ERROR')}'>{esc(dec['decision'])}</div>"
                 f"</div>",
                 unsafe_allow_html=True,
@@ -357,13 +425,42 @@ with tab_compare:
             v2.markdown(f"<div class='verdict v-warn'>Weak agent drifted across languages: {esc(agent_actions)}</div>", unsafe_allow_html=True)
 
 # --------------------------------------------------------------------------- #
+# TAB 3 - approvals
+# --------------------------------------------------------------------------- #
+with tab_approvals:
+    st.markdown("<div class='ex-hint'>Requests the policy held. Only an admin can decide, and never on their own request. "
+                "There is no real login: you choose the user and role above.</div>", unsafe_allow_html=True)
+    msg = st.session_state.pop("approval_msg", None)
+    if msg:
+        st.markdown(f"<div class='outcome {'o-ok' if msg['ok'] else 'o-block'}'>{esc(msg['detail'])}</div>", unsafe_allow_html=True)
+
+    pending = approvals.list_pending()
+    if not pending:
+        st.info("No pending requests.")
+    for req in pending:
+        tup = json.loads(req["tuple"])
+        blocked = approvals.blocked_reason(req, user, role)
+        st.markdown(
+            f"<div class='card'><h4>Request {req['id']} · {esc(req['requester'])} ({esc(req['role'])}) · {esc(req['created_at'])}</h4>"
+            f"<div class='kv'><span class='k'>instruction</span><span class='v'>{esc(req['instruction'])}</span>"
+            f"{tuple_rows(tup)}</div></div>", unsafe_allow_html=True)
+        b1, b2, note = st.columns([1, 1, 3])
+        b1.button("Approve", key=f"approve_{req['id']}", type="primary", disabled=bool(blocked), use_container_width=True,
+                  on_click=decide_request, args=(approvals.approve, req["id"], user, role))
+        b2.button("Reject", key=f"reject_{req['id']}", disabled=bool(blocked), use_container_width=True,
+                  on_click=decide_request, args=(approvals.reject, req["id"], user, role))
+        if blocked:
+            note.caption(blocked)
+
+# --------------------------------------------------------------------------- #
 # Footers
 # --------------------------------------------------------------------------- #
 st.write("")
 f1, f2 = st.columns(2)
 with f1:
     with st.expander("Current accounts"):
-        st.json(db.list_accounts())
+        st.json(db.list_bank_accounts() if domain == "banking" else db.list_accounts())
 with f2:
     with st.expander("Recent decisions (log)"):
         st.json(get_log()[-15:])
+st.button("Reset demo data", on_click=seed, help="Restores the accounts and clears all requests, for every open window.")

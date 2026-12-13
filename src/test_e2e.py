@@ -8,7 +8,7 @@ Verifies decisions, tool execution gating, and DB state preservation.
 import os
 import sys
 
-# Ensure week1 is on sys.path
+# Ensure src is on sys.path
 sys.path.insert(0, os.path.dirname(__file__) or ".")
 
 import db

@@ -1,4 +1,4 @@
-./semsec/node_modules
-./src/__pycache__
-.streamlit
-./src/streamlit
+__pycache__/
+*.pyc
+.streamlit/
+decision_log.jsonl
