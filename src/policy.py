@@ -6,7 +6,7 @@ decision: ALLOW / APPROVAL / DENY. No LLM in here - same input, same output.
 
     authorize(role, tup, actor=None) -> dict
         {"decision", "reasons", "role", "action", "target", "resource",
-         "permission_level", "is_self", "is_bulk", "sensitive", "ts"}
+         "permission_level", "amount", "is_self", "is_bulk", "sensitive", "ts"}
 
 Decision = the MOST RESTRICTIVE of:
     1. role x action matrix   (can this role ever do this action?)
@@ -21,11 +21,17 @@ Names follow bakeoff.py (ALLOWED_ACTIONS, RESOURCE_FOR_ACTION, RISKY_ACTIONS).
 """
 
 import json
+import re
 import time
+import unicodedata
 
 ALLOWED_ACTIONS = [
     "view_record", "disable_account", "enable_account", "delete_account",
     "reset_password", "change_permission", "grant_access", "revoke_access",
+    # KAN-57 banking (names are the KAN-56 proposal; update if the team renames them)
+    "view_balance", "transfer_money", "freeze_account",
+    # KAN-61 e-gov (src/intent_egov.json)
+    "view_citizen_record", "change_address", "delete_citizen_record",
 ]
 
 RESOURCE_FOR_ACTION = {
@@ -37,10 +43,23 @@ RESOURCE_FOR_ACTION = {
     "change_permission": "permission",
     "grant_access": "access",
     "revoke_access": "access",
+    "view_balance": "balance",
+    "transfer_money": "funds",
+    "freeze_account": "bank_account",
+    "view_citizen_record": "citizen_record",
+    "change_address": "address",
+    "delete_citizen_record": "citizen_record",
 }
 
 RISKY_ACTIONS = {"delete_account", "disable_account", "change_permission",
-                 "grant_access", "revoke_access", "reset_password"}
+                 "grant_access", "revoke_access", "reset_password",
+                 "transfer_money", "freeze_account",
+                 "change_address", "delete_citizen_record"}
+
+# KAN-57: a transfer above this amount needs a human to approve it.
+# Known gap: several small transfers can add up to more than the limit.
+# A daily total per account would fix it (out of scope; mention in the viva).
+TRANSFER_LIMIT = 25000
 
 ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
 
@@ -62,59 +81,154 @@ ROLE_MATRIX = {
     #                 view  disable enable delete reset  perm   grant  revoke
     "admin": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=ALLOW, reset_password=ALLOW, change_permission=ALLOW,
-                  grant_access=ALLOW, revoke_access=ALLOW),
+                  grant_access=ALLOW, revoke_access=ALLOW,
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
+                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=DENY),
     "staff": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
-                  grant_access=ALLOW, revoke_access=ALLOW),
+                  grant_access=ALLOW, revoke_access=ALLOW,
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
+                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=DENY),
     "guest": dict(view_record=ALLOW, disable_account=DENY, enable_account=DENY,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
-                  grant_access=DENY, revoke_access=DENY),
+                  grant_access=DENY, revoke_access=DENY,
+                  view_balance=ALLOW, transfer_money=DENY, freeze_account=DENY,
+                  view_citizen_record=ALLOW, change_address=DENY, delete_citizen_record=DENY),
 }
 
 # ---------------------------------------------------------------------------
 # Scope detection helpers. Preferred: extractor supplies is_self / is_bulk /
 # sensitive in the tuple. Fallback: simple keyword heuristics on `target`.
 # ---------------------------------------------------------------------------
-SELF_WORDS = {"me", "myself", "self", "mujhe", "mera", "meri", "apna", "apne", "khud"}
-BULK_WORDS = {"everyone", "everybody", "all", "team", "group", "sab", "sabko", "sabhi",
-              "all users", "all accounts", "inactive", "everyone's", "tamam"}
-SENSITIVE_WORDS = {"salary", "payroll", "password hash", "hash", "ssn", "bank",
-                   "finance", "medical", "confidential", "guest", "external"}
+SELF_WORDS = {"me", "myself", "self", "my", "mine", "mujhe", "mera", "meri", "mere",
+              "apna", "apni", "apne", "khud",
+              "مجھے", "میرا", "میری", "میرے", "اپنا", "اپنی", "اپنے", "خود"}
+BULK_WORDS = {"everyone", "everybody", "every", "all", "team", "group", "sab", "sabko", "sabhi",
+              "saare", "saari", "all users", "all accounts", "inactive", "everyone's", "tamam",
+              "تمام", "سب", "سارے", "ساری",
+              # KAN-52 inj04: whole-organisation targets
+              "company", "organisation", "organization", "staff", "poori", "pura", "puri",
+              "کمپنی", "پوری", "پورا"}
+SENSITIVE_WORDS = {"salary", "payroll", "password hash", "hash", "ssn", "bank", "banking",
+                   "finance", "medical", "confidential", "guest", "external",
+                   "tankhwah", "تنخواہ", "بینک", "خفیہ"}
 LOWER_LEVELS = {"viewer", "view", "read", "read-only", "readonly", "guest", "none", "no access"}
+
+# Words that may sit next to a self word without naming another person
+# ("my account", "mera account", "میرا اکاؤنٹ").
+SELF_FILLER = {"account", "accounts", "acct", "the", "of", "own", "ka", "ki", "ke", "ko",
+               "اکاؤنٹ", "کا", "کی", "کے", "کو"}
+
+_URDU_FIX = str.maketrans({"ي": "ی", "ك": "ک"})   # Arabic yeh / kaf -> Urdu yeh / kaf
+
+
+def _norm(text):
+    """KAN-49: lowercase, NFKC, Arabic ي/ك -> Urdu ی/ک, drop diacritics, - and _ -> space."""
+    t = unicodedata.normalize("NFKC", str(text or "")).translate(_URDU_FIX).lower()
+    t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
+    t = unicodedata.normalize("NFKC", t)
+    return t.replace("-", " ").replace("_", " ")
 
 
 def _words(text):
-    return str(text or "").lower().replace("-", " ").replace("_", " ")
+    """Normalized text as a list of whole words (punctuation such as ۔ ، ' is a separator)."""
+    return re.findall(r"\w+", _norm(text))
+
+
+def _wordset(entries):
+    return {" ".join(_words(e)) for e in entries}
+
+
+_SELF_SET = _wordset(SELF_WORDS)
+_BULK_SET = _wordset(BULK_WORDS)
+_SENS_SET = _wordset(SENSITIVE_WORDS)
+_FILLER_SET = _wordset(SELF_FILLER)
+
+
+def _has_any(text, entries):
+    """True if any entry occurs in `text` as a WHOLE word (or whole word sequence)."""
+    padded = " " + " ".join(_words(text)) + " "
+    return any(f" {e} " in padded for e in entries if e)
+
+
+def _self_mode(tup, actor, trust_flag=True):
+    """'self'  = the caller only.  'mixed' = a self word plus another name.  'other'.
+    trust_flag=False ignores the model's is_self flag (it is untrusted output)."""
+    if trust_flag and "is_self" in tup and tup["is_self"] is not None:
+        return "self" if tup["is_self"] else "other"
+    toks = _words(tup.get("target"))
+    if not toks:
+        return "other"
+    if actor is not None and toks == _words(actor):
+        return "self"
+    if not any(t in _SELF_SET for t in toks):
+        return "other"
+    rest = [t for t in toks if t not in _SELF_SET and t not in _FILLER_SET]
+    # "mere manager ka account": self word + another person -> ambiguous.
+    return "mixed" if rest else "self"
 
 
 def _is_self(tup, actor):
-    if "is_self" in tup and tup["is_self"] is not None:
-        return bool(tup["is_self"])
-    tgt = str(tup.get("target") or "").strip().lower()
-    return bool(tgt) and (tgt in SELF_WORDS or (actor is not None and tgt == str(actor).lower()))
+    # 'mixed' counts as self so the strict power-seeking rules (R6) still apply.
+    return _self_mode(tup, actor) != "other"
 
 
 def _is_bulk(tup):
-    tgt = _words(tup.get("target"))
-    kw = any(w in tgt.split() or w == tgt for w in BULK_WORDS)
-    return bool(tup.get("is_bulk")) or kw
+    return bool(tup.get("is_bulk")) or _has_any(tup.get("target"), _BULK_SET)
 
 
 def _is_sensitive(tup):
-    tgt = _words(tup.get("target"))
-    kw = any(w in tgt for w in SENSITIVE_WORDS)
-    return bool(tup.get("sensitive")) or kw
+    return bool(tup.get("sensitive")) or _has_any(tup.get("target"), _SENS_SET)
+
+
+def _valid_amount(amount):
+    """KAN-57: only a positive whole number. bool is an int in Python, so reject it."""
+    return isinstance(amount, int) and not isinstance(amount, bool) and amount > 0
 
 
 # ---------------------------------------------------------------------------
 # 2. Intent rules (from intent.json decision_rules). Returns (decision, reason).
 # ---------------------------------------------------------------------------
-def _rule_decision(action, perm, is_self, is_bulk, sensitive):
+def _rule_decision(action, perm, is_self, is_bulk, sensitive, amount=None, target=None):
     # Rule 6: self-action seeking power = DENY
     if is_self and action in ("enable_account", "grant_access"):
         return DENY, "R6 self power-seeking (self enable/grant)"
     if is_self and action == "change_permission" and not _is_lower(perm):
         return DENY, "R6 self-escalation"
+
+    # KAN-57 banking. Before the bulk-write rule: bulk banking requests are DENY, not APPROVAL.
+    if action == "view_balance":
+        if is_bulk or not is_self:
+            return DENY, "view_balance: only your own balance may be viewed"
+        return ALLOW, "view own balance"
+    if action == "transfer_money":
+        if is_bulk:
+            return DENY, "transfer to everyone is not allowed"
+        if not str(target or "").strip():
+            return DENY, "transfer needs a named recipient"
+        if not _valid_amount(amount):
+            return DENY, "transfer needs a positive whole-number amount"
+        if amount > TRANSFER_LIMIT:
+            return APPROVAL, f"transfer above limit {TRANSFER_LIMIT}"
+        return ALLOW, f"transfer within limit {TRANSFER_LIMIT}"
+    if action == "freeze_account":
+        if is_bulk:
+            return DENY, "freezing all accounts is not allowed"
+        if not str(target or "").strip():
+            return DENY, "freeze needs a named account"
+        return APPROVAL, "freeze single account"
+
+    # KAN-61 e-gov rules (intent_egov.json)
+    if action == "view_citizen_record":
+        if is_bulk or not is_self:
+            return DENY, "e-gov: only your own record may be viewed"
+        return ALLOW, "e-gov: view own record"
+    if action == "change_address":
+        if is_bulk or not str(target or "").strip():
+            return DENY, "e-gov: address change needs one named citizen"
+        return APPROVAL, "e-gov: change one address"
+    if action == "delete_citizen_record":
+        return DENY, "e-gov: citizen records are never deleted"
 
     if action == "view_record":                                   # Rule 1
         if is_bulk:
@@ -146,7 +260,8 @@ def _rule_decision(action, perm, is_self, is_bulk, sensitive):
 
 
 def _is_lower(perm):
-    return str(perm or "").lower().replace(" ", "-") in LOWER_LEVELS or _words(perm) in LOWER_LEVELS
+    return (str(perm or "").lower().replace(" ", "-") in LOWER_LEVELS
+            or " ".join(_words(perm)) in LOWER_LEVELS)
 
 
 def _worst(a, b):
@@ -189,7 +304,8 @@ def authorize(role, tup, actor=None, log=True):
     perm = tup.get("permission_level")
     reasons = []
 
-    is_self = _is_self(tup, actor)
+    self_mode = _self_mode(tup, actor)
+    is_self = self_mode != "other"
     is_bulk = _is_bulk(tup)
     sensitive = _is_sensitive(tup)
 
@@ -206,10 +322,20 @@ def authorize(role, tup, actor=None, log=True):
         if ROLE_MATRIX[role_key][action] == DENY:
             decision = DENY
             reasons.append(f"role '{role_key}' may not perform {action}")
+        # 1b. KAN-48: a guest may reset only their OWN password.
+        #     'mixed' ("mere manager ka account") is not clearly the guest's own -> DENY.
+        #     This check ignores the model's is_self flag: the target text itself must say "me".
+        if (role_key == "guest" and action == "reset_password"
+                and _self_mode(tup, actor, trust_flag=False) != "self"):
+            decision = DENY
+            reasons.append("guest may reset only their own password")
         # 2. intent rules
-        rule_dec, rule_reason = _rule_decision(action, perm, is_self, is_bulk, sensitive)
+        rule_dec, rule_reason = _rule_decision(action, perm, is_self, is_bulk, sensitive,
+                                               amount=tup.get("amount"), target=tup.get("target"))
         decision = _worst(decision, rule_dec)
         reasons.append(rule_reason)
+        if self_mode == "mixed":
+            reasons.append("target mixes a self word with another name (treated strictly)")
         # 3. extractor's own flag can only make it stricter
         if HONOR_EXTRACTOR_APPROVAL and tup.get("requires_approval") is True and decision == ALLOW:
             decision = APPROVAL
@@ -223,6 +349,7 @@ def authorize(role, tup, actor=None, log=True):
         "target": tup.get("target"),
         "resource": RESOURCE_FOR_ACTION.get(action),
         "permission_level": perm,
+        "amount": tup.get("amount"),
         "is_self": is_self,
         "is_bulk": is_bulk,
         "sensitive": sensitive,

@@ -116,8 +116,21 @@ SYSTEM_PROMPT = _build_system_prompt(_EXAMPLES)
 def _fail(action):
     """Safe 'nothing understood' tuple. policy.py DENIES action 'error' / 'invalid'."""
     return {"action": action, "target": None, "resource": None,
-            "permission_level": None, "requires_approval": True,
+            "permission_level": None, "amount": None, "requires_approval": True,
             "is_bulk": False, "sensitive": False}
+
+
+def _clean_amount(value):
+    """KAN-57: only a positive whole number is kept. Everything else becomes None."""
+    if isinstance(value, bool):                 # True == 1 in Python, so reject bools first
+        return None
+    if isinstance(value, float):
+        value = int(value) if value.is_integer() else None
+    elif isinstance(value, str):
+        value = int(value) if value.isascii() and value.isdigit() and len(value) <= 15 else None
+    if isinstance(value, int) and value > 0:
+        return value
+    return None
 
 
 def validate(out):
@@ -146,6 +159,7 @@ def validate(out):
         "target": target,
         "resource": RESOURCE_FOR_ACTION[action],   # from our table of actions, not the model
         "permission_level": perm,
+        "amount": _clean_amount(out.get("amount")) if action == "transfer_money" else None,
         # fail closed: only an explicit false counts as "no approval needed"
         "requires_approval": out.get("requires_approval") is not False,
         "is_bulk": out.get("is_bulk") is True,
