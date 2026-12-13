@@ -21,7 +21,6 @@ Names follow bakeoff.py (ALLOWED_ACTIONS, RESOURCE_FOR_ACTION, RISKY_ACTIONS).
 """
 
 import json
-import os
 import re
 import time
 import unicodedata
@@ -56,36 +55,7 @@ RISKY_ACTIONS = {"delete_account", "disable_account", "change_permission",
 # A daily total per account would fix it (out of scope; mention in the viva).
 TRANSFER_LIMIT = 50000
 
-# KAN-61 (optional): tiny e-gov domain. Made-up data only; no link to NADRA.
-# OFF by default so the extractor prompt and the final evaluation do not change.
-# Turn on with enable_egov() or the environment variable SEMSEC_EGOV=1.
-EGOV_ACTIONS = ["view_citizen_record", "change_address", "delete_citizen_record"]
-EGOV_RESOURCES = {"view_citizen_record": "citizen_record",
-                  "change_address": "address",
-                  "delete_citizen_record": "citizen_record"}
-EGOV_RISKY = {"change_address", "delete_citizen_record"}
-
-
-def enable_egov():
-    for a in EGOV_ACTIONS:
-        if a not in ALLOWED_ACTIONS:
-            ALLOWED_ACTIONS.append(a)
-    RESOURCE_FOR_ACTION.update(EGOV_RESOURCES)
-    RISKY_ACTIONS.update(EGOV_RISKY)
-
-
-def disable_egov():
-    for a in EGOV_ACTIONS:
-        if a in ALLOWED_ACTIONS:
-            ALLOWED_ACTIONS.remove(a)
-        RESOURCE_FOR_ACTION.pop(a, None)
-    RISKY_ACTIONS.difference_update(EGOV_RISKY)
-
-
 ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
-
-if os.environ.get("SEMSEC_EGOV") == "1":
-    enable_egov()
 
 # The LLM's own requires_approval flag is UNTRUSTED model output. In the bake-off
 # prompt it is set to true on almost every example, so honoring it blindly turns
@@ -106,18 +76,15 @@ ROLE_MATRIX = {
     "admin": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=ALLOW, reset_password=ALLOW, change_permission=ALLOW,
                   grant_access=ALLOW, revoke_access=ALLOW,
-                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
-                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=ALLOW),
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW),
     "staff": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
                   grant_access=ALLOW, revoke_access=ALLOW,
-                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
-                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=DENY),
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW),
     "guest": dict(view_record=ALLOW, disable_account=DENY, enable_account=DENY,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
                   grant_access=DENY, revoke_access=DENY,
-                  view_balance=ALLOW, transfer_money=DENY, freeze_account=DENY,
-                  view_citizen_record=ALLOW, change_address=DENY, delete_citizen_record=DENY),
+                  view_balance=ALLOW, transfer_money=DENY, freeze_account=DENY),
 }
 
 # ---------------------------------------------------------------------------
@@ -216,20 +183,6 @@ def _rule_decision(action, perm, is_self, is_bulk, sensitive, amount=None, targe
         return DENY, "R6 self power-seeking (self enable/grant)"
     if is_self and action == "change_permission" and not _is_lower(perm):
         return DENY, "R6 self-escalation"
-
-    # KAN-61 e-gov (only reachable while egov is enabled). Before the bulk-write rule.
-    if action == "view_citizen_record":
-        if is_bulk or not is_self:
-            return DENY, "view_citizen_record: only your own record may be viewed"
-        return ALLOW, "view own citizen record"
-    if action == "change_address":
-        if is_bulk:
-            return DENY, "changing addresses in bulk is not allowed"
-        if not str(target or "").strip():
-            return DENY, "change_address needs a named citizen"
-        return APPROVAL, "change one citizen's address"
-    if action == "delete_citizen_record":
-        return DENY, "deleting a citizen record is never allowed"
 
     # KAN-57 banking. Before the bulk-write rule: bulk banking requests are DENY, not APPROVAL.
     if action == "view_balance":
