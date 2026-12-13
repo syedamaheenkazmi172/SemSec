@@ -340,6 +340,10 @@ def authorize(role, tup, actor=None, log=True):
         if HONOR_EXTRACTOR_APPROVAL and tup.get("requires_approval") is True and decision == ALLOW:
             decision = APPROVAL
             reasons.append("extractor set requires_approval (fail closed)")
+        # KAN-54: more than one action in one request -> a person must look at it
+        if tup.get("multi_action") is True and decision == ALLOW:
+            decision = APPROVAL
+            reasons.append("request contains more than one action (held for review)")
 
     result = {
         "decision": decision,
