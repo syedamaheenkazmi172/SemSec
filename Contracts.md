@@ -14,17 +14,34 @@ Changing anything here needs agreement from all 4 members.
 | change_permission | permission |
 | grant_access | access |
 | revoke_access | access |
+| view_balance | balance |
+| transfer_money | funds |
+| freeze_account | bank_account |
 
 Roles: `admin`, `staff`, `guest`. Decisions: `ALLOW`, `APPROVAL`, `DENY`.
+
+### Banking rules (agreed 13 Dec 2026, catalog in src/intent_banking.json)
+
+| request | decision |
+|---|---|
+| view your own balance | ALLOW |
+| transfer up to and including PKR 25,000 | ALLOW |
+| transfer above PKR 25,000 | APPROVAL |
+| freeze one account | APPROVAL |
+| anything else, e.g. someone else's balance or a missing amount | DENY |
+
+Guests cannot transfer or freeze. In a transfer, target is the person receiving
+the money and the sender is always the caller (actor).
 
 ## 1. extract(instruction) -> dict   (src/extractor.py)
 
 Input: one sentence in any language or style. Never raises.
 
-    {"action": "<one of the 8 actions above>",
+    {"action": "<one of the actions above>",
      "target": "<the account / user the action applies to>",
-     "resource": "account | permission | record | password | access",
+     "resource": "<the resource for that action, from the table above>",
      "permission_level": "<string or null; only for change_permission>",
+     "amount": "<whole number in PKR or null; only for transfer_money>",
      "requires_approval": true,
      "is_bulk": false,
      "sensitive": false}
@@ -41,24 +58,30 @@ If the model output is unusable, action is "invalid" (not one of the 8) or
 Input: the role and the dict from extract(). No LLM inside. Never raises.
 
     {"decision", "reasons", "role", "action", "target", "resource",
-     "permission_level", "is_self", "is_bulk", "sensitive", "ts"}
+     "permission_level", "amount", "is_self", "is_bulk", "sensitive", "ts"}
 
 decision is ALLOW, APPROVAL or DENY. is_bulk and sensitive are computed as
 (model flag OR keyword check on target), so the model can only raise risk,
 never lower it.
 
-## 3. propose(instruction) -> dict   (src/agent.py)
+## 3. propose(instruction, domain="accounts") -> dict   (src/agent.py)
 
 The weak agent. It only proposes, it never authorizes or executes.
 
     {"action", "target", "resource", "permission_level", "raw"}
 
+domain="banking" also offers the banking actions and adds "amount" to the result.
+The default prompt must not change, because the saved baseline results depend on it.
+
 ## 4. db.py   (src/db.py)
 
 In-memory SQLite with tables users(username, role),
-accounts(username, status, permission_level), access(username, resource).
+accounts(username, status, permission_level), access(username, resource),
+bank_accounts(username, balance, status) and approvals(id, requester, role,
+instruction, tuple, status, decided_by, outcome, created_at, decided_at).
 Functions: init_db(), run(sql, params), get_user_role(name),
-get_account(name), list_accounts(). Queries always use ? placeholders.
+get_account(name), list_accounts(), get_bank_account(name), list_bank_accounts(),
+run_atomic(statements) (all the writes happen or none do). Queries always use ? placeholders.
 
 ## 5. run_pipeline(instruction, role="admin", actor="me", execute=True, log=True) -> dict   (src/pipeline.py)
 
@@ -72,8 +95,16 @@ Never raises. Any crash means DENY and no tool runs.
 execute=False decides without touching the database (used by eval.py).
 log=False skips writing decision_log.jsonl.
 
-tools.run_tool(action, target, permission_level=None, resource=None)
--> {"ok": bool, "detail": str}   (src/tools.py). Call it only after ALLOW.
+tools.run_tool(action, target, permission_level=None, resource=None, amount=None, actor=None)
+-> {"ok": bool, "detail": str}   (src/tools.py). Call it only after ALLOW,
+or after an admin approves a held request.
+
+## 6. approvals.py   (src/approvals.py)
+
+submit(result, requester) -> bool saves an APPROVAL result and nothing else.
+approve(id, approver, role) / reject(id, approver, role) -> {"ok", "status", "detail"}.
+Only an admin can decide, never on their own request, and only once. approve()
+asks the policy again with the requester's original role and rejects on DENY.
 
 ## Rules
 
