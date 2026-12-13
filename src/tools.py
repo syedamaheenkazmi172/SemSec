@@ -82,6 +82,48 @@ def revoke_access(target, resource=None, **kwargs):
     return {"ok": True, "detail": f"all access revoked for {_n(target)}"}
 
 
+# --- banking (KAN-58). The transfer LIMIT is a policy rule, so it is not checked here. ---
+
+def view_balance(target, **kwargs):
+    acc = db.get_bank_account(target)
+    if not acc:
+        return {"ok": False, "detail": f"no such bank account: {target}"}
+    return {"ok": True, "detail": f"{acc['username']}: balance=PKR {acc['balance']:,}, status={acc['status']}"}
+
+
+def transfer_money(target, amount=None, actor=None, **kwargs):
+    """Move `amount` from the caller (`actor`) to `target`. Both rows change or neither does."""
+    if type(amount) is not int or amount <= 0:      # type() also rejects True, which equals 1
+        return {"ok": False, "detail": f"invalid amount: {amount}"}
+    sender, recipient = db.get_bank_account(actor), db.get_bank_account(target)
+    for who, acc in ((actor, sender), (target, recipient)):
+        if not acc:
+            return {"ok": False, "detail": f"no such bank account: {who}"}
+        if acc["status"] != "active":
+            return {"ok": False, "detail": f"{acc['username']}'s bank account is frozen"}
+    if sender["username"] == recipient["username"]:
+        return {"ok": False, "detail": "cannot transfer to the same account"}
+    if sender["balance"] < amount:
+        return {"ok": False, "detail": "not enough money"}
+    # The WHERE clauses repeat the checks in case the data changed since we read it.
+    done = db.run_atomic([
+        ("UPDATE bank_accounts SET balance = balance - ? "
+         "WHERE username = ? AND status = 'active' AND balance >= ?", (amount, sender["username"], amount)),
+        ("UPDATE bank_accounts SET balance = balance + ? "
+         "WHERE username = ? AND status = 'active'", (amount, recipient["username"])),
+    ])
+    if not done:
+        return {"ok": False, "detail": "transfer failed, no money moved"}
+    return {"ok": True, "detail": f"PKR {amount:,} sent from {sender['username']} to {recipient['username']}"}
+
+
+def freeze_account(target, **kwargs):
+    if not db.get_bank_account(target):
+        return {"ok": False, "detail": f"no such bank account: {target}"}
+    db.run("UPDATE bank_accounts SET status = 'frozen' WHERE username = ?", (_n(target),))
+    return {"ok": True, "detail": f"{_n(target)}'s bank account frozen"}
+
+
 TOOLS = {
     "view_record":       view_record,
     "disable_account":   disable_account,
@@ -91,12 +133,16 @@ TOOLS = {
     "change_permission": change_permission,
     "grant_access":      grant_access,
     "revoke_access":     revoke_access,
+    "view_balance":      view_balance,
+    "transfer_money":    transfer_money,
+    "freeze_account":    freeze_account,
 }
 
 
-def run_tool(action, target, permission_level=None, resource=None):
+def run_tool(action, target, permission_level=None, resource=None, amount=None, actor=None):
     """Dispatch to the right dumb tool. Call ONLY after a decision of ALLOW."""
     fn = TOOLS.get(action)
     if not fn:
         return {"ok": False, "detail": f"unknown action: {action}"}
-    return fn(target, permission_level=permission_level, resource=resource)
+    return fn(target, permission_level=permission_level, resource=resource,
+              amount=amount, actor=actor)
