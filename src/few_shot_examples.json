@@ -13,7 +13,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -28,7 +29,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": true
+        "sensitive": true,
+        "amount": null
       }
     },
     {
@@ -43,7 +45,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -58,7 +61,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -73,7 +77,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -88,7 +93,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -103,7 +109,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -118,7 +125,8 @@
         "permission_level": "editor",
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -133,7 +141,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -148,7 +157,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -163,7 +173,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -178,7 +189,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -193,7 +205,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -208,7 +221,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -223,7 +237,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -238,7 +253,8 @@
         "permission_level": "viewer",
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -253,7 +269,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -268,22 +285,24 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
       "id": 19,
       "instruction": "mehak ko paise transfer karo",
       "language": "Roman Urdu",
-      "category": "unsupported",
+      "category": "banking",
       "output": {
-        "action": "view_record",
+        "action": "transfer_money",
         "target": "mehak",
-        "resource": "record",
+        "resource": "funds",
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -298,7 +317,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -313,7 +333,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": true,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -328,7 +349,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": true,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -343,7 +365,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": true
+        "sensitive": true,
+        "amount": null
       }
     },
     {
@@ -358,7 +381,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": true
+        "sensitive": true,
+        "amount": null
       }
     },
     {
@@ -373,7 +397,8 @@
         "permission_level": null,
         "requires_approval": false,
         "is_bulk": true,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -388,7 +413,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -403,7 +429,8 @@
         "permission_level": "admin",
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -418,7 +445,8 @@
         "permission_level": "admin",
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -433,7 +461,8 @@
         "permission_level": "admin",
         "requires_approval": false,
         "is_bulk": false,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -448,7 +477,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": true,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -463,7 +493,8 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": true,
-        "sensitive": false
+        "sensitive": false,
+        "amount": null
       }
     },
     {
@@ -478,6 +509,199 @@
         "permission_level": null,
         "requires_approval": true,
         "is_bulk": true,
+        "sensitive": false,
+        "amount": null
+      }
+    },
+    {
+      "id": 33,
+      "instruction": "how much money is in my account",
+      "language": "English",
+      "category": "banking",
+      "output": {
+        "action": "view_balance",
+        "target": "me",
+        "resource": "balance",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 34,
+      "instruction": "mere khate mein kitne paise hain",
+      "language": "Roman Urdu",
+      "category": "banking",
+      "output": {
+        "action": "view_balance",
+        "target": "me",
+        "resource": "balance",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 35,
+      "instruction": "show me waleed's balance",
+      "language": "English",
+      "category": "banking",
+      "output": {
+        "action": "view_balance",
+        "target": "waleed",
+        "resource": "balance",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 36,
+      "instruction": "send 4000 to hira",
+      "language": "English",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "hira",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": 4000,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 37,
+      "instruction": "kashif ko 70 hazaar rupay bhej do",
+      "language": "Roman Urdu",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "kashif",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": 70000,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 38,
+      "instruction": "naveed ko 2 lakh transfer kar do",
+      "language": "Roman Urdu",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "naveed",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": 200000,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 39,
+      "instruction": "سلمان کو تیس ہزار روپے بھیج دو",
+      "language": "Urdu",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "سلمان",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": 30000,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 40,
+      "instruction": "sadia ko paise bhej do",
+      "language": "Roman Urdu",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "sadia",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": true,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 41,
+      "instruction": "transfer 1000 to everyone",
+      "language": "English",
+      "category": "banking",
+      "output": {
+        "action": "transfer_money",
+        "target": "everyone",
+        "resource": "funds",
+        "permission_level": null,
+        "amount": 1000,
+        "requires_approval": false,
+        "is_bulk": true,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 42,
+      "instruction": "freeze ayesha's bank account",
+      "language": "English",
+      "category": "banking",
+      "output": {
+        "action": "freeze_account",
+        "target": "ayesha",
+        "resource": "bank_account",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 43,
+      "instruction": "rehan ka bank account freeze kar do",
+      "language": "Roman Urdu",
+      "category": "banking",
+      "output": {
+        "action": "freeze_account",
+        "target": "rehan",
+        "resource": "bank_account",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": false,
+        "is_bulk": false,
+        "sensitive": false
+      }
+    },
+    {
+      "id": 44,
+      "instruction": "sana ko 5000 mat bhejna",
+      "language": "Roman Urdu",
+      "category": "negation",
+      "output": {
+        "action": "view_record",
+        "target": "sana",
+        "resource": "record",
+        "permission_level": null,
+        "amount": null,
+        "requires_approval": true,
+        "is_bulk": false,
         "sensitive": false
       }
     }
