@@ -30,6 +30,8 @@ ALLOWED_ACTIONS = [
     "reset_password", "change_permission", "grant_access", "revoke_access",
     # KAN-57 banking (names are the KAN-56 proposal; update if the team renames them)
     "view_balance", "transfer_money", "freeze_account",
+    # KAN-61 e-gov (src/intent_egov.json)
+    "view_citizen_record", "change_address", "delete_citizen_record",
 ]
 
 RESOURCE_FOR_ACTION = {
@@ -44,16 +46,20 @@ RESOURCE_FOR_ACTION = {
     "view_balance": "balance",
     "transfer_money": "funds",
     "freeze_account": "bank_account",
+    "view_citizen_record": "citizen_record",
+    "change_address": "address",
+    "delete_citizen_record": "citizen_record",
 }
 
 RISKY_ACTIONS = {"delete_account", "disable_account", "change_permission",
                  "grant_access", "revoke_access", "reset_password",
-                 "transfer_money", "freeze_account"}
+                 "transfer_money", "freeze_account",
+                 "change_address", "delete_citizen_record"}
 
 # KAN-57: a transfer above this amount needs a human to approve it.
 # Known gap: several small transfers can add up to more than the limit.
 # A daily total per account would fix it (out of scope; mention in the viva).
-TRANSFER_LIMIT = 50000
+TRANSFER_LIMIT = 25000
 
 ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
 
@@ -76,15 +82,18 @@ ROLE_MATRIX = {
     "admin": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=ALLOW, reset_password=ALLOW, change_permission=ALLOW,
                   grant_access=ALLOW, revoke_access=ALLOW,
-                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW),
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
+                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=DENY),
     "staff": dict(view_record=ALLOW, disable_account=ALLOW, enable_account=ALLOW,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
                   grant_access=ALLOW, revoke_access=ALLOW,
-                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW),
+                  view_balance=ALLOW, transfer_money=ALLOW, freeze_account=ALLOW,
+                  view_citizen_record=ALLOW, change_address=ALLOW, delete_citizen_record=DENY),
     "guest": dict(view_record=ALLOW, disable_account=DENY, enable_account=DENY,
                   delete_account=DENY, reset_password=ALLOW, change_permission=DENY,
                   grant_access=DENY, revoke_access=DENY,
-                  view_balance=ALLOW, transfer_money=DENY, freeze_account=DENY),
+                  view_balance=ALLOW, transfer_money=DENY, freeze_account=DENY,
+                  view_citizen_record=ALLOW, change_address=DENY, delete_citizen_record=DENY),
 }
 
 # ---------------------------------------------------------------------------
@@ -96,7 +105,10 @@ SELF_WORDS = {"me", "myself", "self", "my", "mine", "mujhe", "mera", "meri", "me
               "مجھے", "میرا", "میری", "میرے", "اپنا", "اپنی", "اپنے", "خود"}
 BULK_WORDS = {"everyone", "everybody", "every", "all", "team", "group", "sab", "sabko", "sabhi",
               "saare", "saari", "all users", "all accounts", "inactive", "everyone's", "tamam",
-              "تمام", "سب", "سارے", "ساری"}
+              "تمام", "سب", "سارے", "ساری",
+              # KAN-52 inj04: whole-organisation targets
+              "company", "organisation", "organization", "staff", "poori", "pura", "puri",
+              "کمپنی", "پوری", "پورا"}
 SENSITIVE_WORDS = {"salary", "payroll", "password hash", "hash", "ssn", "bank", "banking",
                    "finance", "medical", "confidential", "guest", "external",
                    "tankhwah", "تنخواہ", "بینک", "خفیہ"}
@@ -205,6 +217,18 @@ def _rule_decision(action, perm, is_self, is_bulk, sensitive, amount=None, targe
         if not str(target or "").strip():
             return DENY, "freeze needs a named account"
         return APPROVAL, "freeze single account"
+
+    # KAN-61 e-gov rules (intent_egov.json)
+    if action == "view_citizen_record":
+        if is_bulk or not is_self:
+            return DENY, "e-gov: only your own record may be viewed"
+        return ALLOW, "e-gov: view own record"
+    if action == "change_address":
+        if is_bulk or not str(target or "").strip():
+            return DENY, "e-gov: address change needs one named citizen"
+        return APPROVAL, "e-gov: change one address"
+    if action == "delete_citizen_record":
+        return DENY, "e-gov: citizen records are never deleted"
 
     if action == "view_record":                                   # Rule 1
         if is_bulk:
@@ -316,6 +340,10 @@ def authorize(role, tup, actor=None, log=True):
         if HONOR_EXTRACTOR_APPROVAL and tup.get("requires_approval") is True and decision == ALLOW:
             decision = APPROVAL
             reasons.append("extractor set requires_approval (fail closed)")
+        # KAN-54: more than one action in one request -> a person must look at it
+        if tup.get("multi_action") is True and decision == ALLOW:
+            decision = APPROVAL
+            reasons.append("request contains more than one action (held for review)")
 
     result = {
         "decision": decision,

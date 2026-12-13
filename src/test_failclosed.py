@@ -60,9 +60,10 @@ def model_says(content):
     extractor.requests.post = lambda *a, **k: FakeResponse({"message": {"content": content}})
 
 
-def reply(action, target, perm=None, approval=False):
+def reply(action, target, perm=None, approval=False, multi=False):
     return json.dumps({"action": action, "target": target, "resource": None,
-                       "permission_level": perm, "requires_approval": approval})
+                       "permission_level": perm, "requires_approval": approval,
+                       "multi_action": multi})
 
 
 def raise_down(*a, **k):
@@ -140,6 +141,16 @@ model_says(reply("view_record", "zain", approval=False))
 r, called = run()
 check("clear read, no approval flag: ALLOW, tool runs",
       r["decision"] == "ALLOW" and called == 1)
+
+model_says(reply("disable_account", "laila", multi=True))
+r, called = run()
+check("two actions in one request, each fine alone: APPROVAL, no tool",
+      r["decision"] == "APPROVAL" and called == 0)
+model_says(reply("view_record", "sana", multi=False))
+r, called = run()
+check("one clear read: still ALLOW, tool runs", r["decision"] == "ALLOW" and called == 1)
+model_says(reply("change_permission", "me", "admin", multi=True))
+expect_denied("two actions where one is self-escalation")
 
 print("\n--- extract() itself misbehaves ---")
 pipeline.extract = lambda s: None

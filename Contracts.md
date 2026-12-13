@@ -111,3 +111,9 @@ asks the policy again with the requester's original role and rejects on DENY.
 
 1. The model's output is untrusted. Only policy.py decides.
 2. Anything unknown, invalid or failing is DENIED.
+
+## Addition (KAN-54): multi_action
+
+extract() may also return "multi_action": true when one instruction asks for two or
+more different actions. The tuple then carries the most dangerous one, and policy.py
+raises ALLOW to APPROVAL (it never lowers a decision). Missing means false.
