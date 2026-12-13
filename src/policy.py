@@ -53,7 +53,7 @@ RISKY_ACTIONS = {"delete_account", "disable_account", "change_permission",
 # KAN-57: a transfer above this amount needs a human to approve it.
 # Known gap: several small transfers can add up to more than the limit.
 # A daily total per account would fix it (out of scope; mention in the viva).
-TRANSFER_LIMIT = 50000
+TRANSFER_LIMIT = 25000
 
 ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
 
