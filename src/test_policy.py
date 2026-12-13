@@ -255,8 +255,8 @@ class TestKAN57Banking(unittest.TestCase):
 
     def test_transfer_limit_edges(self):
         self.assertEqual(self._d("transfer_money", "ali", 1)["decision"], ALLOW)
-        self.assertEqual(self._d("transfer_money", "ali", 50000)["decision"], ALLOW)
-        self.assertEqual(self._d("transfer_money", "ali", 50001)["decision"], APPROVAL)
+        self.assertEqual(self._d("transfer_money", "ali", 25000)["decision"], ALLOW)
+        self.assertEqual(self._d("transfer_money", "ali", 25001)["decision"], APPROVAL)
 
     def test_transfer_bad_amounts(self):
         for bad in [None, 0, -5, True, False, 1.5, "100", [], {}]:
