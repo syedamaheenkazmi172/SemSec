@@ -94,6 +94,37 @@ TOOLS = {
 }
 
 
+# KAN-61 e-gov mock table (made-up names and IDs from intent_egov.json; no link to NADRA)
+def _init_citizens():
+    import json, os
+    with open(os.path.join(os.path.dirname(__file__), "intent_egov.json"), encoding="utf-8") as f:
+        rows = json.load(f)["mock_table"]["rows"]
+    db.run("CREATE TABLE IF NOT EXISTS citizens (username TEXT PRIMARY KEY, fake_id TEXT, address TEXT)")
+    for r in rows:
+        db.run("INSERT OR IGNORE INTO citizens VALUES (?, ?, ?)", tuple(r))
+
+
+def view_citizen_record(target, **kwargs):
+    _init_citizens()
+    rows = db.run("SELECT * FROM citizens WHERE username = ?", (_n(target),))
+    if not rows:
+        return {"ok": False, "detail": f"no such citizen: {target}"}
+    return {"ok": True, "detail": f"{rows[0]['username']}: id={rows[0]['fake_id']}, address={rows[0]['address']}"}
+
+
+def change_address(target, address=None, **kwargs):
+    _init_citizens()
+    if not address:
+        return {"ok": False, "detail": "no address given"}
+    db.run("UPDATE citizens SET address = ? WHERE username = ?", (address, _n(target)))
+    return {"ok": True, "detail": f"{_n(target)} address changed"}
+
+
+TOOLS["view_citizen_record"] = view_citizen_record
+TOOLS["change_address"] = change_address
+# delete_citizen_record has no tool on purpose: the policy always DENIES it.
+
+
 def run_tool(action, target, permission_level=None, resource=None):
     """Dispatch to the right dumb tool. Call ONLY after a decision of ALLOW."""
     fn = TOOLS.get(action)
