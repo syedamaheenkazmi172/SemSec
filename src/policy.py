@@ -42,8 +42,8 @@ RESOURCE_FOR_ACTION = {
     "grant_access": "access",
     "revoke_access": "access",
     "view_balance": "balance",
-    "transfer_money": "transfer",
-    "freeze_account": "account",
+    "transfer_money": "funds",
+    "freeze_account": "bank_account",
 }
 
 RISKY_ACTIONS = {"delete_account", "disable_account", "change_permission",
