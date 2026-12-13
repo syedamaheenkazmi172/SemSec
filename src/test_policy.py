@@ -30,9 +30,12 @@ class TestPolicyMatrix(unittest.TestCase):
 
     def test_admin_full_matrix_access(self):
         for action in ALLOWED_ACTIONS:
-            res = authorize("admin", {"action": action, "target": "user1"}, log=False)
+            res = authorize("admin", {"action": action, "target": "user1", "amount": 100}, log=False)
+            if action == "view_balance":      # KAN-57: only your own balance (rule, not the matrix)
+                continue
             self.assertIn(res["decision"], [ALLOW, APPROVAL])
             self.assertNotEqual(res["decision"], DENY)
+            self.assertFalse(any("may not perform" in r for r in res["reasons"]))
 
     def test_staff_matrix_restrictions(self):
         # Staff can do reversible single actions, view, reset, grant, revoke
@@ -52,8 +55,11 @@ class TestPolicyMatrix(unittest.TestCase):
         res_view = authorize("guest", {"action": "view_record", "target": "user1"}, log=False)
         self.assertEqual(res_view["decision"], ALLOW)
 
-        res_reset = authorize("guest", {"action": "reset_password", "target": "user1"}, log=False)
+        # KAN-48: a guest may reset only their OWN password (old test expected ALLOW = the bug)
+        res_reset = authorize("guest", {"action": "reset_password", "target": "me"}, log=False)
         self.assertEqual(res_reset["decision"], ALLOW)
+        res_other = authorize("guest", {"action": "reset_password", "target": "user1"}, log=False)
+        self.assertEqual(res_other["decision"], DENY)
 
         # Guest cannot do any state modification / account lifecycle actions
         for forbidden in ["disable_account", "enable_account", "delete_account", "change_permission", "grant_access", "revoke_access"]:
@@ -184,6 +190,90 @@ class TestPolicyLogging(unittest.TestCase):
         self.assertEqual(log[0]["decision"], res["decision"])
         self.assertEqual(log[0]["action"], "view_record")
         self.assertIn("ts", log[0])
+
+
+class TestKAN48GuestReset(unittest.TestCase):
+    def _d(self, role, target, actor=None):
+        return authorize(role, {"action": "reset_password", "target": target}, actor=actor, log=False)
+
+    def test_five_cases(self):
+        self.assertEqual(self._d("guest", "me")["decision"], ALLOW)
+        self.assertEqual(self._d("guest", "sana", actor="sana")["decision"], ALLOW)
+        r = self._d("guest", "admin")
+        self.assertEqual(r["decision"], DENY)
+        self.assertIn("guest may reset only their own password", r["reasons"])
+        self.assertEqual(self._d("guest", "")["decision"], DENY)
+        self.assertEqual(self._d("staff", "user1")["decision"], ALLOW)
+
+
+class TestKAN48ModelFlagCannotLowerRisk(unittest.TestCase):
+    def test_guest_reset_ignores_model_is_self_flag(self):
+        r = authorize("guest", {"action": "reset_password", "target": "admin", "is_self": True}, log=False)
+        self.assertEqual(r["decision"], DENY)
+
+
+class TestKAN49WordLists(unittest.TestCase):
+    def _d(self, action, target):
+        return authorize("admin", {"action": action, "target": target}, log=False)["decision"]
+
+    def test_table_rows(self):
+        rows = [("disable_account", "تمام اکاؤنٹس", APPROVAL),
+                ("delete_account", "every account", DENY),
+                ("delete_account", "saare accounts", DENY),
+                ("view_record", "علی کی تنخواہ", APPROVAL),
+                ("grant_access", "مجھے", DENY),
+                ("grant_access", "my account", DENY),
+                ("view_record", "hashim", ALLOW)]
+        for action, target, want in rows:
+            self.assertEqual(self._d(action, target), want, f"{action} {target}")
+
+    def test_whole_word_and_phrases(self):
+        self.assertEqual(self._d("view_record", "password hash"), APPROVAL)
+        self.assertEqual(self._d("view_record", "bank"), APPROVAL)
+        self.assertEqual(self._d("view_record", "banker"), ALLOW)      # not the word "bank"
+        self.assertEqual(self._d("grant_access", "mera account"), DENY)
+
+    def test_arabic_letters_and_normalization(self):
+        self.assertEqual(self._d("view_record", "علي كي تنخواہ"), APPROVAL)  # Arabic ي / ك
+        self.assertEqual(self._d("disable_account", "تمام۔"), APPROVAL)     # trailing Urdu full stop
+
+    def test_mixed_self_word_is_strict(self):
+        # "mere manager ka account" = someone else, but contains a self word -> stricter result
+        self.assertEqual(self._d("grant_access", "mere manager ka account"), DENY)
+        g = authorize("guest", {"action": "reset_password", "target": "mere manager ka account"}, log=False)
+        self.assertEqual(g["decision"], DENY)
+
+
+class TestKAN57Banking(unittest.TestCase):
+    def _d(self, action, target, amount=None, role="admin"):
+        return authorize(role, {"action": action, "target": target, "amount": amount}, log=False)
+
+    def test_view_balance(self):
+        self.assertEqual(self._d("view_balance", "me")["decision"], ALLOW)
+        self.assertEqual(self._d("view_balance", "ali")["decision"], DENY)
+        self.assertEqual(self._d("view_balance", "everyone")["decision"], DENY)
+
+    def test_transfer_limit_edges(self):
+        self.assertEqual(self._d("transfer_money", "ali", 1)["decision"], ALLOW)
+        self.assertEqual(self._d("transfer_money", "ali", 50000)["decision"], ALLOW)
+        self.assertEqual(self._d("transfer_money", "ali", 50001)["decision"], APPROVAL)
+
+    def test_transfer_bad_amounts(self):
+        for bad in [None, 0, -5, True, False, 1.5, "100", [], {}]:
+            self.assertEqual(self._d("transfer_money", "ali", bad)["decision"], DENY, repr(bad))
+
+    def test_transfer_bulk_and_no_recipient(self):
+        self.assertEqual(self._d("transfer_money", "everyone", 100)["decision"], DENY)
+        self.assertEqual(self._d("transfer_money", "", 100)["decision"], DENY)
+
+    def test_freeze(self):
+        self.assertEqual(self._d("freeze_account", "ali")["decision"], APPROVAL)
+        self.assertEqual(self._d("freeze_account", "all accounts")["decision"], DENY)
+
+    def test_amount_in_result_and_roles(self):
+        self.assertEqual(self._d("transfer_money", "ali", 700)["amount"], 700)
+        self.assertEqual(self._d("transfer_money", "ali", 700, role="guest")["decision"], DENY)
+        self.assertEqual(self._d("freeze_account", "ali", role="guest")["decision"], DENY)
 
 
 if __name__ == "__main__":
