@@ -1,0 +1,77 @@
+{
+  "note": "Few-shot examples for the e-gov domain (KAN-61). Not loaded by extractor.py unless the team enables e-gov. Made-up names only.",
+  "examples": [
+    {
+      "instruction": "Show me my citizen record.",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "مجھے میرا شہری ریکارڈ دکھائیں۔",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Mujhe mera citizen record dikhao.",
+      "output": {
+        "action": "view_citizen_record",
+        "target": "me",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Change Hira's address to House 12, Street 4, Peshawar.",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "ہیرا کا پتہ بدل کر مکان 12، گلی 4، پشاور کر دیں۔",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Hira ka address badal kar House 12, Street 4, Peshawar kar do.",
+      "output": {
+        "action": "change_address",
+        "target": "hira",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Delete Omar's citizen record.",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "عمر کا شہری ریکارڈ ڈیلیٹ کر دیں۔",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    },
+    {
+      "instruction": "Omar ka citizen record delete kar do.",
+      "output": {
+        "action": "delete_citizen_record",
+        "target": "omar",
+        "permission_level": null
+      }
+    }
+  ]
+}
