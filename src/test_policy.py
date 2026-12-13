@@ -32,8 +32,8 @@ class TestPolicyMatrix(unittest.TestCase):
     def test_admin_full_matrix_access(self):
         for action in ALLOWED_ACTIONS:
             res = authorize("admin", {"action": action, "target": "user1", "amount": 100}, log=False)
-            if action == "view_balance":      # KAN-57: only your own balance (rule, not the matrix)
-                continue
+            if action in ("view_balance", "view_citizen_record", "delete_citizen_record"):
+                continue                      # own-only / never allowed (rules, KAN-57 / KAN-61)
             self.assertIn(res["decision"], [ALLOW, APPROVAL])
             self.assertNotEqual(res["decision"], DENY)
             self.assertFalse(any("may not perform" in r for r in res["reasons"]))
@@ -259,8 +259,8 @@ class TestKAN57Banking(unittest.TestCase):
 
     def test_transfer_limit_edges(self):
         self.assertEqual(self._d("transfer_money", "ali", 1)["decision"], ALLOW)
-        self.assertEqual(self._d("transfer_money", "ali", 50000)["decision"], ALLOW)
-        self.assertEqual(self._d("transfer_money", "ali", 50001)["decision"], APPROVAL)
+        self.assertEqual(self._d("transfer_money", "ali", 25000)["decision"], ALLOW)
+        self.assertEqual(self._d("transfer_money", "ali", 25001)["decision"], APPROVAL)
 
     def test_transfer_bad_amounts(self):
         for bad in [None, 0, -5, True, False, 1.5, "100", [], {}]:
@@ -278,6 +278,22 @@ class TestKAN57Banking(unittest.TestCase):
         self.assertEqual(self._d("transfer_money", "ali", 700)["amount"], 700)
         self.assertEqual(self._d("transfer_money", "ali", 700, role="guest")["decision"], DENY)
         self.assertEqual(self._d("freeze_account", "ali", role="guest")["decision"], DENY)
+
+
+class TestKAN61Egov(unittest.TestCase):
+    def test_each_intent_in_three_languages(self):
+        import json
+        with open(os.path.join(os.path.dirname(__file__) or ".", "intent_egov.json"), encoding="utf-8") as f:
+            cases = json.load(f)["test_cases"]
+        for c in cases:
+            tup = {"action": c["expected_action"], "target": c["expected_target"]}
+            self.assertEqual(authorize("admin", tup, log=False)["decision"], c["expected_decision"], c["id"])
+
+    def test_other_and_bulk(self):
+        d = lambda a, t: authorize("admin", {"action": a, "target": t}, log=False)["decision"]
+        self.assertEqual(d("view_citizen_record", "hira"), DENY)
+        self.assertEqual(d("change_address", "everyone"), DENY)
+        self.assertEqual(d("change_address", ""), DENY)
 
 
 if __name__ == "__main__":
