@@ -17,6 +17,9 @@ Changing anything here needs agreement from all 4 members.
 | view_balance | balance |
 | transfer_money | funds |
 | freeze_account | bank_account |
+| view_citizen_record | citizen_record |
+| change_address | address |
+| delete_citizen_record | citizen_record |
 
 Roles: `admin`, `staff`, `guest`. Decisions: `ALLOW`, `APPROVAL`, `DENY`.
 
@@ -32,6 +35,18 @@ Roles: `admin`, `staff`, `guest`. Decisions: `ALLOW`, `APPROVAL`, `DENY`.
 
 Guests cannot transfer or freeze. In a transfer, target is the person receiving
 the money and the sender is always the caller (actor).
+
+### E-gov rules (KAN-61, optional, catalog in src/intent_egov.json)
+
+| request | decision |
+|---|---|
+| view your own citizen record | ALLOW |
+| change one citizen's address | APPROVAL |
+| delete a citizen record (any role) | DENY |
+| anything else, e.g. someone else's record or a bulk address change | DENY |
+
+Guests cannot change an address. All names and IDs are made up; the project
+has no link to NADRA.
 
 ## 1. extract(instruction) -> dict   (src/extractor.py)
 
@@ -82,6 +97,9 @@ instruction, tuple, status, decided_by, outcome, created_at, decided_at).
 Functions: init_db(), run(sql, params), get_user_role(name),
 get_account(name), list_accounts(), get_bank_account(name), list_bank_accounts(),
 run_atomic(statements) (all the writes happen or none do). Queries always use ? placeholders.
+
+KAN-61: tools.py adds a mock citizens(username, fake_id, address) table, filled
+from the mock_table in src/intent_egov.json.
 
 ## 5. run_pipeline(instruction, role="admin", actor="me", execute=True, log=True) -> dict   (src/pipeline.py)
 
