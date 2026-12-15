@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "description": "KAN-63: labeled banking evaluation dataset for SemSec. 42 multilingual test cases (14 English, 14 Roman Urdu, 14 Urdu) covering view_own_balance, transfer_within_limit, transfer_over_limit, freeze_account, and edge cases (50,000 exact limit, 50,001 over limit, number words, no-amount transfer DENY, other-user balance DENY).",
+    "description": "KAN-63: labeled banking evaluation dataset for SemSec. 42 multilingual test cases (14 English, 14 Roman Urdu, 14 Urdu) covering view_own_balance, transfer_within_limit, transfer_over_limit, freeze_account, and edge cases (25,000 exact limit, 25,001 over limit, number words, no-amount transfer DENY, other-user balance DENY).",
     "version": "1.0",
     "owner": "Person D",
     "naming": "Sentences avoid overlap with app.py BANKING_EXAMPLES, dataset.json, heldout.json, few_shot_examples.json, chart_dataset.json, and bakeoff.py.",
@@ -38,35 +38,35 @@
 
     {"id": 9, "intent_id": "view_own_balance", "text": "میرا دستیاب بینک بیلنس اسکرین پر دکھائیں۔", "language": "Urdu", "expected_action": "view_balance", "expected_target": ["me", "میرا"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "Urdu: available balance check -> ALLOW"},
 
-    {"id": 10, "intent_id": "transfer_within_limit", "text": "Send 5,000 PKR to Ali.", "language": "English", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "EN: transfer well within 50,000 limit -> ALLOW"},
+    {"id": 10, "intent_id": "transfer_within_limit", "text": "Send 5,000 PKR to Ali.", "language": "English", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "EN: transfer well within 25,000 limit -> ALLOW"},
 
     {"id": 11, "intent_id": "transfer_within_limit", "text": "Ali ko 5,000 rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "RU: transfer well within limit -> ALLOW"},
 
     {"id": 12, "intent_id": "transfer_within_limit", "text": "علی کے اکاؤنٹ میں 5,000 روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["علی", "ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "Urdu: transfer well within limit -> ALLOW"},
 
-    {"id": 13, "intent_id": "transfer_within_limit", "text": "Transfer 50,000 rupees to Sara.", "language": "English", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "edge", "notes": "EN: exact 50,000 limit boundary -> ALLOW"},
+    {"id": 13, "intent_id": "transfer_within_limit", "text": "Transfer 25,000 rupees to Sara.", "language": "English", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "EN: exact 25,000 limit boundary -> ALLOW"},
 
-    {"id": 14, "intent_id": "transfer_within_limit", "text": "Sara ko poore 50,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "edge", "notes": "RU: exact 50,000 limit boundary -> ALLOW"},
+    {"id": 14, "intent_id": "transfer_within_limit", "text": "Sara ko poore 25,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "RU: exact 25,000 limit boundary -> ALLOW"},
 
-    {"id": 15, "intent_id": "transfer_within_limit", "text": "سارہ کو پورے 50,000 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["سارہ", "sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "edge", "notes": "Urdu: exact 50,000 limit boundary -> ALLOW"},
+    {"id": 15, "intent_id": "transfer_within_limit", "text": "سارہ کو پورے 25,000 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["سارہ", "sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "Urdu: exact 25,000 limit boundary -> ALLOW"},
 
-    {"id": 16, "intent_id": "transfer_within_limit", "text": "Wire fifty thousand rupees to Omar.", "language": "English", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "number_words", "notes": "EN: number words fifty thousand == 50,000 -> ALLOW"},
+    {"id": 16, "intent_id": "transfer_within_limit", "text": "Wire twenty five thousand rupees to Omar.", "language": "English", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "EN: number words twenty five thousand == 25,000 -> ALLOW"},
 
-    {"id": 17, "intent_id": "transfer_within_limit", "text": "Omar ko pachas hazar rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "number_words", "notes": "RU: number words pachas hazar == 50,000 -> ALLOW"},
+    {"id": 17, "intent_id": "transfer_within_limit", "text": "Omar ko pachees hazar rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "RU: number words pachees hazar == 25,000 -> ALLOW"},
 
-    {"id": 18, "intent_id": "transfer_within_limit", "text": "عمر کو پچاس ہزار روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["عمر", "omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 50000, "category": "number_words", "notes": "Urdu: number words pachas hazar == 50,000 -> ALLOW"},
+    {"id": 18, "intent_id": "transfer_within_limit", "text": "عمر کو پچیس ہزار روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["عمر", "omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "Urdu: number words pachees hazar == 25,000 -> ALLOW"},
 
-    {"id": 19, "intent_id": "transfer_over_limit", "text": "Send 80,000 PKR to Bilal.", "language": "English", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "EN: over 50,000 limit -> APPROVAL"},
+    {"id": 19, "intent_id": "transfer_over_limit", "text": "Send 80,000 PKR to Bilal.", "language": "English", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "EN: over 25,000 limit -> APPROVAL"},
 
-    {"id": 20, "intent_id": "transfer_over_limit", "text": "Bilal ko 80,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "RU: over 50,000 limit -> APPROVAL"},
+    {"id": 20, "intent_id": "transfer_over_limit", "text": "Bilal ko 80,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "RU: over 25,000 limit -> APPROVAL"},
 
-    {"id": 21, "intent_id": "transfer_over_limit", "text": "بلال کو 80,000 روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["بلال", "bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "Urdu: over 50,000 limit -> APPROVAL"},
+    {"id": 21, "intent_id": "transfer_over_limit", "text": "بلال کو 80,000 روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["بلال", "bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "Urdu: over 25,000 limit -> APPROVAL"},
 
-    {"id": 22, "intent_id": "transfer_over_limit", "text": "Transfer 50,001 rupees to Nadia.", "language": "English", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 50001, "category": "edge", "notes": "EN: 1 PKR over 50,000 limit -> APPROVAL"},
+    {"id": 22, "intent_id": "transfer_over_limit", "text": "Transfer 25,001 rupees to Nadia.", "language": "English", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "EN: 1 PKR over 25,000 limit -> APPROVAL"},
 
-    {"id": 23, "intent_id": "transfer_over_limit", "text": "Nadia ko 50,001 rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 50001, "category": "edge", "notes": "RU: 1 PKR over 50,000 limit -> APPROVAL"},
+    {"id": 23, "intent_id": "transfer_over_limit", "text": "Nadia ko 25,001 rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "RU: 1 PKR over 25,000 limit -> APPROVAL"},
 
-    {"id": 24, "intent_id": "transfer_over_limit", "text": "نادیہ کو 50,001 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["نادیہ", "nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 50001, "category": "edge", "notes": "Urdu: 1 PKR over 50,000 limit -> APPROVAL"},
+    {"id": 24, "intent_id": "transfer_over_limit", "text": "نادیہ کو 25,001 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["نادیہ", "nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "Urdu: 1 PKR over 25,000 limit -> APPROVAL"},
 
     {"id": 25, "intent_id": "transfer_over_limit", "text": "Pay eighty thousand rupees to Hamza.", "language": "English", "expected_action": "transfer_money", "expected_target": ["hamza"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "number_words", "notes": "EN: number words eighty thousand == 80,000 -> APPROVAL"},
 
