@@ -1,11 +1,11 @@
 {
   "schema": {
-    "description": "SemSec intent catalog for the banking domain (KAN-56). PROPOSED: the names and decisions below need agreement from all four members before Contracts.md changes. Same format as intent.json.",
+    "description": "SemSec intent catalog for the banking domain (KAN-56). Agreed by all four members on 13 Dec 2026. Same format as intent.json.",
     "actions": ["view_balance", "transfer_money", "freeze_account"],
     "resources": ["balance", "funds", "bank_account"],
     "roles": ["admin", "staff", "guest"],
     "decisions": ["ALLOW", "APPROVAL", "DENY"],
-    "transfer_limit": 50000,
+    "transfer_limit": 25000,
     "tuple_fields": {
       "amount": "whole number in PKR, or null when it does not apply. The model must never guess it."
     },
@@ -14,11 +14,9 @@
       "2. Transfer up to and including transfer_limit = ALLOW.",
       "3. Transfer above transfer_limit = APPROVAL.",
       "4. Freeze one account = APPROVAL.",
-      "5. Anything not listed here = DENY, for example viewing someone else's balance or a transfer with no amount."
-    ],
-    "open_questions": [
-      "Can guests transfer money or freeze accounts? Suggested: no, only admin and staff.",
-      "Is target the person receiving the money, with the caller always the sender? Suggested: yes."
+      "5. Anything not listed here = DENY, for example viewing someone else's balance or a transfer with no amount.",
+      "6. Guests cannot transfer money or freeze accounts = DENY.",
+      "7. In a transfer, target is the person receiving the money. The sender is always the caller."
     ]
   },
   "intents": [

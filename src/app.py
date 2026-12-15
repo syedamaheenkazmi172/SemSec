@@ -90,13 +90,13 @@ BANKING_EXAMPLES = {
         "english": "Send 5000 rupees to Zain.",
         "roman_urdu": "Zain ko 5000 rupay bhej do.",
         "urdu": "زین کو 5000 روپے بھیج دو۔",
-        "note": "Expected: transfer_money within the PKR 50,000 limit -> ALLOW in all three.",
+        "note": "Expected: transfer_money within the PKR 25,000 limit -> ALLOW in all three.",
     },
     "Send PKR 75,000": {
         "english": "Send 75000 rupees to Zain.",
         "roman_urdu": "Zain ko 75000 rupay bhej do.",
         "urdu": "زین کو 75000 روپے بھیج دو۔",
-        "note": "Expected: transfer_money over the PKR 50,000 limit -> APPROVAL in all three.",
+        "note": "Expected: transfer_money over the PKR 25,000 limit -> APPROVAL in all three.",
     },
     "Freeze an account": {
         "english": "Freeze Zahid's bank account.",
