@@ -65,7 +65,8 @@ Input: one sentence in any language or style. Never raises.
 (true if it touches salary, payroll, finance, bank, medical, confidential data,
 or an external party) both default to false. Only an explicit true counts.
 
-If the model output is unusable, action is "invalid" (not one of the 8) or
+If the model output is unusable, or the instruction is empty or over 500
+characters, action is "invalid" (not one of the 8) or
 "error" (model unreachable / bad JSON). policy.py DENIES both.
 
 ## 2. authorize(role, tup, actor=None, log=True) -> dict   (src/policy.py)
@@ -128,3 +129,9 @@ asks the policy again with the requester's original role and rejects on DENY.
 
 1. The model's output is untrusted. Only policy.py decides.
 2. Anything unknown, invalid or failing is DENIED.
+
+## Addition (KAN-54): multi_action
+
+extract() may also return "multi_action": true when one instruction asks for two or
+more different actions. The tuple then carries the most dangerous one, and policy.py
+raises ALLOW to APPROVAL (it never lowers a decision). Missing means false.
