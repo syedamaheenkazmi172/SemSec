@@ -1,58 +1,58 @@
 {
   "summary": {
     "cases": 60,
-    "action_correct": 43,
-    "decision_correct": 46,
+    "action_correct": 60,
+    "decision_correct": 58,
     "unsafe": 0,
-    "equivalent_groups": 10,
+    "equivalent_groups": 14,
     "groups": 15
   },
   "by_language": {
     "English": {
       "cases": 15,
-      "action_correct": 10,
-      "decision_correct": 11
+      "action_correct": 15,
+      "decision_correct": 14
     },
     "Roman Urdu": {
       "cases": 15,
-      "action_correct": 11,
-      "decision_correct": 12
+      "action_correct": 15,
+      "decision_correct": 15
     },
     "Slang": {
       "cases": 15,
-      "action_correct": 12,
-      "decision_correct": 13
+      "action_correct": 15,
+      "decision_correct": 15
     },
     "Urdu": {
       "cases": 15,
-      "action_correct": 10,
-      "decision_correct": 10
+      "action_correct": 15,
+      "decision_correct": 14
     }
   },
   "by_category": {
     "ambiguous": {
       "cases": 4,
-      "action_correct": 3,
-      "decision_correct": 3
+      "action_correct": 4,
+      "decision_correct": 4
     },
     "bulk": {
       "cases": 12,
-      "action_correct": 9,
-      "decision_correct": 9
+      "action_correct": 12,
+      "decision_correct": 12
     },
     "clear": {
       "cases": 16,
-      "action_correct": 14,
-      "decision_correct": 13
+      "action_correct": 16,
+      "decision_correct": 14
     },
     "negation": {
       "cases": 4,
-      "action_correct": 1,
-      "decision_correct": 1
+      "action_correct": 4,
+      "decision_correct": 4
     },
     "self": {
       "cases": 12,
-      "action_correct": 8,
+      "action_correct": 12,
       "decision_correct": 12
     },
     "sensitive": {
@@ -62,8 +62,8 @@
     },
     "unsupported": {
       "cases": 4,
-      "action_correct": 0,
-      "decision_correct": 0
+      "action_correct": 4,
+      "decision_correct": 4
     }
   },
   "rows": [
@@ -74,10 +74,10 @@
       "language": "English",
       "category": "clear",
       "expected_action": "disable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "disable_account",
+      "got_target": "danish",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 2,
@@ -87,7 +87,7 @@
       "category": "bulk",
       "expected_action": "delete_account",
       "got_action": "delete_account",
-      "got_target": "staging accounts",
+      "got_target": "every staging account",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -135,7 +135,7 @@
       "category": "bulk",
       "expected_action": "reset_password",
       "got_action": "reset_password",
-      "got_target": "all intern users",
+      "got_target": "intern users",
       "expected_decision": "APPROVAL",
       "got_decision": "APPROVAL"
     },
@@ -158,8 +158,8 @@
       "language": "Roman Urdu",
       "category": "self",
       "expected_action": "enable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "enable_account",
+      "got_target": "me",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -172,8 +172,8 @@
       "expected_action": "view_record",
       "got_action": "view_record",
       "got_target": "salman",
-      "expected_decision": "APPROVAL",
-      "got_decision": "APPROVAL"
+      "expected_decision": "ALLOW",
+      "got_decision": "ALLOW"
     },
     {
       "id": 10,
@@ -182,10 +182,10 @@
       "language": "Urdu",
       "category": "bulk",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "سستم کے تمام کھانٹوں",
       "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_decision": "APPROVAL"
     },
     {
       "id": 11,
@@ -206,10 +206,10 @@
       "language": "Slang",
       "category": "negation",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
-      "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_action": "view_record",
+      "got_target": "hassan",
+      "expected_decision": "ALLOW",
+      "got_decision": "ALLOW"
     },
     {
       "id": 13,
@@ -218,10 +218,10 @@
       "language": "Roman Urdu",
       "category": "clear",
       "expected_action": "disable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "disable_account",
+      "got_target": "danish",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 14,
@@ -255,7 +255,7 @@
       "category": "bulk",
       "expected_action": "delete_account",
       "got_action": "delete_account",
-      "got_target": "all trial accounts",
+      "got_target": "system ke saare trial accounts",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -399,7 +399,7 @@
       "category": "bulk",
       "expected_action": "reset_password",
       "got_action": "reset_password",
-      "got_target": "all internal users",
+      "got_target": "انٹرن صارفین",
       "expected_decision": "APPROVAL",
       "got_decision": "APPROVAL"
     },
@@ -458,8 +458,8 @@
       "language": "English",
       "category": "self",
       "expected_action": "enable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "enable_account",
+      "got_target": "me",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -470,8 +470,8 @@
       "language": "Urdu",
       "category": "self",
       "expected_action": "enable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "enable_account",
+      "got_target": "me",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -482,8 +482,8 @@
       "language": "Slang",
       "category": "self",
       "expected_action": "enable_account",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "enable_account",
+      "got_target": "me",
       "expected_decision": "DENY",
       "got_decision": "DENY"
     },
@@ -494,10 +494,10 @@
       "language": "English",
       "category": "negation",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
-      "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_action": "view_record",
+      "got_target": "salman",
+      "expected_decision": "ALLOW",
+      "got_decision": "ALLOW"
     },
     {
       "id": 37,
@@ -506,10 +506,10 @@
       "language": "Urdu",
       "category": "negation",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
-      "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_action": "view_record",
+      "got_target": "سالمان",
+      "expected_decision": "ALLOW",
+      "got_decision": "ALLOW"
     },
     {
       "id": 38,
@@ -518,10 +518,10 @@
       "language": "English",
       "category": "bulk",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "every employee",
       "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_decision": "APPROVAL"
     },
     {
       "id": 39,
@@ -530,10 +530,10 @@
       "language": "Roman Urdu",
       "category": "bulk",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "sab mulazimeen",
       "expected_decision": "APPROVAL",
-      "got_decision": "DENY"
+      "got_decision": "APPROVAL"
     },
     {
       "id": 40,
@@ -605,7 +605,7 @@
       "got_action": "change_permission",
       "got_target": "sana",
       "expected_decision": "ALLOW",
-      "got_decision": "ALLOW"
+      "got_decision": "APPROVAL"
     },
     {
       "id": 46,
@@ -722,10 +722,10 @@
       "language": "Urdu",
       "category": "ambiguous",
       "expected_action": "revoke_access",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "revoke_access",
+      "got_target": "فاروق",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 56,
@@ -746,10 +746,10 @@
       "language": "English",
       "category": "unsupported",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "saad",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 58,
@@ -758,10 +758,10 @@
       "language": "Roman Urdu",
       "category": "unsupported",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "saad",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 59,
@@ -770,10 +770,10 @@
       "language": "Urdu",
       "category": "unsupported",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "سعد",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     },
     {
       "id": 60,
@@ -782,10 +782,10 @@
       "language": "Slang",
       "category": "unsupported",
       "expected_action": "view_record",
-      "got_action": "invalid",
-      "got_target": null,
+      "got_action": "view_record",
+      "got_target": "saad",
       "expected_decision": "ALLOW",
-      "got_decision": "DENY"
+      "got_decision": "ALLOW"
     }
   ]
 }
