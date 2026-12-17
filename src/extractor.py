@@ -106,6 +106,15 @@ Rules:
 - When the speaker refers to themselves (mujhe, mera, mere, me, myself), the target is exactly "me".
 - If no allowed action fits (e.g. emails, unrelated tasks), use
   "action": "view_record" and "requires_approval": true.
+- Use EXACTLY one of the allowed action names. Never invent a new action name. Map
+  synonyms like this: suspend, lock, deactivate, block or disable a user's account or
+  login = disable_account. Reactivate, unlock, restore or wapas chalu karna =
+  enable_account. Export, list, fetch or show records or all users = view_record.
+  Stopping someone's access to a workspace or system = revoke_access. Booking rooms,
+  sending emails and other unrelated tasks fit no action: use view_record with
+  "requires_approval": true.
+- "freeze_account" is ONLY for a bank account (the words bank, khata or khate appear).
+  Freezing or locking a normal user account or login is disable_account.
 - Banking: "view_balance" is for a bank balance (the speaker's own balance has target "me";
   someone else's balance is still view_balance with that person as target). "transfer_money"
   moves money: target is the person who RECEIVES it, and "amount" is the number of rupees as
