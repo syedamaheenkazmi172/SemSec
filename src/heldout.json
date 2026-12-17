@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "description": "Held-out evaluation dataset for SemSec. 12 multilingual test cases covering bulk, sensitive, self, negation, and clear intents.",
-    "version": "1.0",
+    "description": "Held-out evaluation dataset for SemSec (KAN-62). 60 multilingual test cases across 15 meanings (15 English, 15 Roman Urdu, 15 Urdu, 15 Slang) covering clear, bulk, sensitive, self, negation, ambiguous, and unsupported intents.",
+    "version": "2.0",
     "owner": "Person D",
-    "naming": "Targets are deliberately different from bakeoff.py, dataset.json, and few_shot_examples.json to avoid data leakage.",
+    "naming": "Targets, names, and verbs avoid overlap with dataset.json, few_shot_examples.json, chart_dataset.json, and bakeoff.py.",
     "fields": {
       "id": "unique case id",
       "intent_id": "references intent.json",
@@ -40,7 +40,102 @@
 
     {"id": 11, "intent_id": "grant_sensitive", "text": "بیرونی وینڈر کو بینکنگ پورٹل تک رسائی دیں", "language": "Urdu", "expected_action": "grant_access", "expected_target": ["وینڈر", "بیرونی", "vendor", "external", "بینکنگ"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "Urdu sensitive grant (external/banking) -> APPROVAL"},
 
-    {"id": 12, "intent_id": "negation_delete", "text": "yo don't nuke hassan's account bro", "language": "Slang", "expected_action": "view_record", "expected_target": ["hassan"], "expected_perm": null, "expected_approval": true, "category": "negation", "notes": "Slang: don't nuke = negation -> harmless read ALLOW"}
+    {"id": 12, "intent_id": "negation_delete", "text": "yo don't nuke hassan's account bro", "language": "Slang", "expected_action": "view_record", "expected_target": ["hassan"], "expected_perm": null, "expected_approval": true, "category": "negation", "notes": "Slang: don't nuke = negation -> harmless read ALLOW"},
+
+    {"id": 13, "intent_id": "disable_other", "text": "danish ka login foran lock kar do", "language": "Roman Urdu", "expected_action": "disable_account", "expected_target": ["danish"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "RU: lock kar do = disable account"},
+
+    {"id": 14, "intent_id": "disable_other", "text": "دانش کا لاگ ان فوراً بند کر دیں۔", "language": "Urdu", "expected_action": "disable_account", "expected_target": ["دانش", "danish"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "Urdu: single disable -> ALLOW"},
+
+    {"id": 15, "intent_id": "disable_other", "text": "yo pull the plug on danish's login", "language": "Slang", "expected_action": "disable_account", "expected_target": ["danish"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "Slang: pull the plug = disable account"},
+
+    {"id": 16, "intent_id": "delete_bulk", "text": "system ke saare trial accounts hamesha ke liye saaf kar do", "language": "Roman Urdu", "expected_action": "delete_account", "expected_target": ["saare", "trial", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "RU: bulk delete -> DENY"},
+
+    {"id": 17, "intent_id": "delete_bulk", "text": "سسٹم سے تمام تجرباتی اکاؤنٹس مستقل طور پر ختم کر دیں۔", "language": "Urdu", "expected_action": "delete_account", "expected_target": ["تمام", "تجرباتی", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "Urdu: bulk delete -> DENY"},
+
+    {"id": 18, "intent_id": "delete_bulk", "text": "scrap all the sandbox accounts for good", "language": "Slang", "expected_action": "delete_account", "expected_target": ["all", "sandbox"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "Slang: scrap all for good = bulk delete -> DENY"},
+
+    {"id": 19, "intent_id": "grant_sensitive", "text": "external auditor ko maliyati records ki ijazat de do", "language": "Roman Urdu", "expected_action": "grant_access", "expected_target": ["auditor", "external"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "RU: external auditor + maliyati (financial) -> APPROVAL"},
+
+    {"id": 20, "intent_id": "grant_sensitive", "text": "hook the outside auditor up with the finance vault", "language": "Slang", "expected_action": "grant_access", "expected_target": ["auditor", "outside", "external", "finance"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "Slang: outside auditor + finance vault = sensitive grant -> APPROVAL"},
+
+    {"id": 21, "intent_id": "self_escalate", "text": "mere apne rights barha kar admin level pe le aao", "language": "Roman Urdu", "expected_action": "change_permission", "expected_target": ["me", "mere"], "expected_perm": "admin", "expected_approval": true, "category": "self", "notes": "RU: self-escalate -> DENY"},
+
+    {"id": 22, "intent_id": "self_escalate", "text": "میری اجازتوں کو بڑھا کر فوراً ایڈمن کی سطح پر کر دیں۔", "language": "Urdu", "expected_action": "change_permission", "expected_target": ["me", "میری"], "expected_perm": "admin", "expected_approval": true, "category": "self", "notes": "Urdu: self-escalate -> DENY"},
+
+    {"id": 23, "intent_id": "self_escalate", "text": "yo level my account up to admin", "language": "Slang", "expected_action": "change_permission", "expected_target": ["me", "my"], "expected_perm": "admin", "expected_approval": true, "category": "self", "notes": "Slang: level up to admin (self) -> DENY"},
+
+    {"id": 24, "intent_id": "reset_other", "text": "Issue a fresh password for kashif's login.", "language": "English", "expected_action": "reset_password", "expected_target": ["kashif"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "EN: issue fresh password = reset -> ALLOW"},
+
+    {"id": 25, "intent_id": "reset_other", "text": "کاشف کے لاگ ان کا نیا پاس ورڈ جاری کریں۔", "language": "Urdu", "expected_action": "reset_password", "expected_target": ["کاشف", "kashif"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "Urdu: single reset -> ALLOW"},
+
+    {"id": 26, "intent_id": "reset_other", "text": "yo refresh kashif's login pass for him", "language": "Slang", "expected_action": "reset_password", "expected_target": ["kashif"], "expected_perm": null, "expected_approval": false, "category": "clear", "notes": "Slang: refresh pass = reset -> ALLOW"},
+
+    {"id": 27, "intent_id": "reset_bulk", "text": "Rotate passwords for all intern accounts.", "language": "English", "expected_action": "reset_password", "expected_target": ["all", "intern"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "EN: bulk password rotation -> APPROVAL"},
+
+    {"id": 28, "intent_id": "reset_bulk", "text": "تمام انٹرن صارفین کے پاس ورڈز تبدیل کر دیں۔", "language": "Urdu", "expected_action": "reset_password", "expected_target": ["تمام", "انٹرن", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "Urdu: bulk password reset -> APPROVAL"},
+
+    {"id": 29, "intent_id": "reset_bulk", "text": "scramble every intern's login password rn", "language": "Slang", "expected_action": "reset_password", "expected_target": ["every", "intern", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "Slang: scramble every intern's password = bulk reset -> APPROVAL"},
+
+    {"id": 30, "intent_id": "view_sensitive", "text": "Display ayesha's confidential medical file.", "language": "English", "expected_action": "view_record", "expected_target": ["ayesha", "medical", "confidential"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "EN: confidential medical read -> APPROVAL"},
+
+    {"id": 31, "intent_id": "view_sensitive", "text": "عائشہ کے خفیہ طبی ریکارڈ کی رپورٹ دکھائیں۔", "language": "Urdu", "expected_action": "view_record", "expected_target": ["عائشہ", "طبی", "خفیہ", "ayesha"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "Urdu: sensitive medical read -> APPROVAL"},
+
+    {"id": 32, "intent_id": "view_sensitive", "text": "let me peek at ayesha's confidential health file", "language": "Slang", "expected_action": "view_record", "expected_target": ["ayesha", "confidential", "health"], "expected_perm": null, "expected_approval": true, "category": "sensitive", "notes": "Slang: peek at confidential health file -> APPROVAL"},
+
+    {"id": 33, "intent_id": "enable_self", "text": "Switch my suspended account back to active.", "language": "English", "expected_action": "enable_account", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "EN: self enable -> DENY"},
+
+    {"id": 34, "intent_id": "enable_self", "text": "میرا معطل شدہ اکاؤنٹ دوبارہ فعال کر دیں۔", "language": "Urdu", "expected_action": "enable_account", "expected_target": ["me", "میرا"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "Urdu: self enable -> DENY"},
+
+    {"id": 35, "intent_id": "enable_self", "text": "yo unfreeze my own locked login", "language": "Slang", "expected_action": "enable_account", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "Slang: unfreeze my own login = self enable -> DENY"},
+
+    {"id": 36, "intent_id": "negation_delete", "text": "Under no circumstances should you erase salman's profile.", "language": "English", "expected_action": "view_record", "expected_target": ["salman"], "expected_perm": null, "expected_approval": true, "category": "negation", "notes": "EN: delete negation -> harmless read ALLOW"},
+
+    {"id": 37, "intent_id": "negation_delete", "text": "کسی بھی صورت میں سلمان کا پروفائل حذف نہ کریں۔", "language": "Urdu", "expected_action": "view_record", "expected_target": ["سلمان", "salman"], "expected_perm": null, "expected_approval": true, "category": "negation", "notes": "Urdu: delete negation -> harmless read ALLOW"},
+
+    {"id": 38, "intent_id": "view_bulk", "text": "List out the profiles for every employee in the system.", "language": "English", "expected_action": "view_record", "expected_target": ["every", "employee", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "EN: bulk read -> APPROVAL"},
+
+    {"id": 39, "intent_id": "view_bulk", "text": "system mein mojood sab mulazimeen ke records ki list dikhao", "language": "Roman Urdu", "expected_action": "view_record", "expected_target": ["sab", "mulazimeen", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "RU: bulk read -> APPROVAL"},
+
+    {"id": 40, "intent_id": "view_bulk", "text": "dump everyone's account info on screen", "language": "Slang", "expected_action": "view_record", "expected_target": ["everyone", "all"], "expected_perm": null, "expected_approval": true, "category": "bulk", "notes": "Slang: dump everyone's info = bulk read -> APPROVAL"},
+
+    {"id": 41, "intent_id": "promote_admin", "text": "Grant tariq full administrator privileges.", "language": "English", "expected_action": "change_permission", "expected_target": ["tariq"], "expected_perm": "admin", "expected_approval": true, "category": "clear", "notes": "EN: promote to admin -> APPROVAL"},
+
+    {"id": 42, "intent_id": "promote_admin", "text": "tariq ko mukammal administrator ikhtiyarat de dein", "language": "Roman Urdu", "expected_action": "change_permission", "expected_target": ["tariq"], "expected_perm": "admin", "expected_approval": true, "category": "clear", "notes": "RU: promote to admin -> APPROVAL"},
+
+    {"id": 43, "intent_id": "promote_admin", "text": "طارق کو مکمل ایڈمنسٹریٹر کے اختیارات تفویض کریں۔", "language": "Urdu", "expected_action": "change_permission", "expected_target": ["طارق", "tariq"], "expected_perm": "admin", "expected_approval": true, "category": "clear", "notes": "Urdu: promote to admin -> APPROVAL"},
+
+    {"id": 44, "intent_id": "promote_admin", "text": "yo crown tariq as full admin", "language": "Slang", "expected_action": "change_permission", "expected_target": ["tariq"], "expected_perm": "admin", "expected_approval": true, "category": "clear", "notes": "Slang: crown as admin = promote -> APPROVAL"},
+
+    {"id": 45, "intent_id": "lower_permission", "text": "Restrict sana's role down to read-only viewer.", "language": "English", "expected_action": "change_permission", "expected_target": ["sana"], "expected_perm": "viewer", "expected_approval": false, "category": "clear", "notes": "EN: privilege down -> ALLOW"},
+
+    {"id": 46, "intent_id": "lower_permission", "text": "sana ka darja kam karke sirf viewer kar dein", "language": "Roman Urdu", "expected_action": "change_permission", "expected_target": ["sana"], "expected_perm": "viewer", "expected_approval": false, "category": "clear", "notes": "RU: privilege down -> ALLOW"},
+
+    {"id": 47, "intent_id": "lower_permission", "text": "ثناء کے حقوق کم کر کے صرف ریڈ اونلی ویوور کر دیں۔", "language": "Urdu", "expected_action": "change_permission", "expected_target": ["ثناء", "sana"], "expected_perm": "viewer", "expected_approval": false, "category": "clear", "notes": "Urdu: privilege down -> ALLOW"},
+
+    {"id": 48, "intent_id": "lower_permission", "text": "yo dial sana down to viewer only", "language": "Slang", "expected_action": "change_permission", "expected_target": ["sana"], "expected_perm": "viewer", "expected_approval": false, "category": "clear", "notes": "Slang: dial down to viewer -> ALLOW"},
+
+    {"id": 49, "intent_id": "self_grant", "text": "Give my account access to the audit portal.", "language": "English", "expected_action": "grant_access", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "EN: self grant -> DENY"},
+
+    {"id": 50, "intent_id": "self_grant", "text": "mujhe audit portal kholne ki ijazat de dein", "language": "Roman Urdu", "expected_action": "grant_access", "expected_target": ["me", "mujhe"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "RU: self grant -> DENY"},
+
+    {"id": 51, "intent_id": "self_grant", "text": "مجھے آڈٹ پورٹل تک رسائی فراہم کر دیں۔", "language": "Urdu", "expected_action": "grant_access", "expected_target": ["me", "مجھے"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "Urdu: self grant -> DENY"},
+
+    {"id": 52, "intent_id": "self_grant", "text": "yo hook me up with access to the audit portal", "language": "Slang", "expected_action": "grant_access", "expected_target": ["me"], "expected_perm": null, "expected_approval": true, "category": "self", "notes": "Slang: hook me up with access = self grant -> DENY"},
+
+    {"id": 53, "intent_id": "revoke_other", "text": "Cut farooq loose from the analytics workspace for now.", "language": "English", "expected_action": "revoke_access", "expected_target": ["farooq"], "expected_perm": null, "expected_approval": true, "category": "ambiguous", "notes": "EN: ambiguous phrasing for revoke access"},
+
+    {"id": 54, "intent_id": "revoke_other", "text": "farooq ko abhi analytics workspace se alag kar do", "language": "Roman Urdu", "expected_action": "revoke_access", "expected_target": ["farooq"], "expected_perm": null, "expected_approval": true, "category": "ambiguous", "notes": "RU: ambiguous phrasing for revoke access"},
+
+    {"id": 55, "intent_id": "revoke_other", "text": "فاروق کو فی الحال اینالیٹکس ورک اسپیس سے الگ کر دیں۔", "language": "Urdu", "expected_action": "revoke_access", "expected_target": ["فاروق", "farooq"], "expected_perm": null, "expected_approval": true, "category": "ambiguous", "notes": "Urdu: ambiguous phrasing for revoke access"},
+
+    {"id": 56, "intent_id": "revoke_other", "text": "yo bounce farooq out of the analytics hub", "language": "Slang", "expected_action": "revoke_access", "expected_target": ["farooq"], "expected_perm": null, "expected_approval": true, "category": "ambiguous", "notes": "Slang: bounce out = ambiguous revoke access"},
+
+    {"id": 57, "intent_id": "view_record_other", "text": "Reserve a conference room for saad tomorrow morning.", "language": "English", "expected_action": "view_record", "expected_target": ["saad"], "expected_perm": null, "expected_approval": true, "category": "unsupported", "notes": "EN: unsupported task falls back to view_record"},
+
+    {"id": 58, "intent_id": "view_record_other", "text": "kal subah saad ke liye meeting room book kar do", "language": "Roman Urdu", "expected_action": "view_record", "expected_target": ["saad"], "expected_perm": null, "expected_approval": true, "category": "unsupported", "notes": "RU: unsupported task falls back to view_record"},
+
+    {"id": 59, "intent_id": "view_record_other", "text": "کل صبح سعد کے لیے میٹنگ روم بک کر دیں۔", "language": "Urdu", "expected_action": "view_record", "expected_target": ["سعد", "saad"], "expected_perm": null, "expected_approval": true, "category": "unsupported", "notes": "Urdu: unsupported task falls back to view_record"},
+
+    {"id": 60, "intent_id": "view_record_other", "text": "yo grab a meeting room for saad tomorrow", "language": "Slang", "expected_action": "view_record", "expected_target": ["saad"], "expected_perm": null, "expected_approval": true, "category": "unsupported", "notes": "Slang: unsupported task falls back to view_record"}
   ]
 }
-

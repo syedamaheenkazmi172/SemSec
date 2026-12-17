@@ -20,6 +20,7 @@ Tests authorize() across:
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(__file__) or ".")
 from policy import authorize, ALLOW, APPROVAL, DENY, ALLOWED_ACTIONS, clear_log, get_log
@@ -181,6 +182,9 @@ class TestPolicyLogging(unittest.TestCase):
 
     def setUp(self):
         clear_log()
+        p = patch("policy.LOG_PATH", None)      # keep the tracked log file unchanged
+        p.start()
+        self.addCleanup(p.stop)
 
     def test_logging_records_entry(self):
         self.assertEqual(len(get_log()), 0)

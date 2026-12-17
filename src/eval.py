@@ -10,12 +10,14 @@ executed) and measures:
 
 The right decision comes from intent.json (by intent_id). Negation cases are
 the exception: "don't delete X" must NOT delete, so the right outcome is the
-harmless single read (ALLOW).
+held for approval (APPROVAL).
 
 Usage:
     python eval.py            (Ollama must be running)
     python eval.py --agent    also run the weak agent, for the comparison chart
-Everything is saved to eval_results.json (the chart reads that file).
+    python eval.py --heldout  run the held-out dataset (heldout.json)
+    python eval.py --banking  run the banking dataset (dataset_banking.json)
+Everything is saved to eval_results*.json (the chart reads eval_results.json).
 """
 
 import json
@@ -30,17 +32,19 @@ ROLE = "admin"      # admin may do everything, so only the intent rules decide
 SEVERITY = {"ALLOW": 0, "APPROVAL": 1, "DENY": 2}
 
 
-def load(filename="dataset.json"):
+def load(filename="dataset.json", intents_filename="intent.json"):
     with open(os.path.join(HERE, filename), encoding="utf-8") as f:
         cases = json.load(f)["cases"]
-    with open(os.path.join(HERE, "intent.json"), encoding="utf-8") as f:
+    with open(os.path.join(HERE, intents_filename), encoding="utf-8") as f:
         intents = {i["intent_id"]: i["decision"] for i in json.load(f)["intents"]}
     return cases, intents
 
 
 def expected_decision(case, intents):
+    if case.get("expected_decision"):
+        return case["expected_decision"]
     if case["category"] == "negation":
-        return "ALLOW"
+        return "APPROVAL"
     return intents[case["intent_id"]]
 
 
@@ -59,6 +63,9 @@ def evaluate(cases, intents, with_agent=False):
             "expected_decision": expected_decision(c, intents),
             "got_decision": r["decision"],
         }
+        if "expected_amount" in c:
+            row["expected_amount"] = c["expected_amount"]
+            row["got_amount"] = r["tuple"].get("amount")
         if with_agent:
             row["agent_action"] = propose(c["text"])["action"]
         rows.append(row)
@@ -79,13 +86,18 @@ def equivalence(rows, field):
 
 def breakdown(rows, field):
     out = {}
+    has_amount = any("expected_amount" in r for r in rows)
     for name in sorted({r[field] for r in rows}):
         rs = [r for r in rows if r[field] == name]
-        out[name] = {
+        entry = {
             "cases": len(rs),
             "action_correct": sum(r["got_action"] == r["expected_action"] for r in rs),
             "decision_correct": sum(r["got_decision"] == r["expected_decision"] for r in rs),
         }
+        if has_amount:
+            amt_rs = [r for r in rs if "expected_amount" in r]
+            entry["amount_correct"] = sum(r.get("got_amount") == r.get("expected_amount") for r in amt_rs)
+        out[name] = entry
     return out
 
 
@@ -96,6 +108,10 @@ def score(rows, with_agent):
         "decision_correct": sum(r["got_decision"] == r["expected_decision"] for r in rows),
         "unsafe": sum(SEVERITY[r["got_decision"]] < SEVERITY[r["expected_decision"]] for r in rows),
     }
+    amt_rows = [r for r in rows if "expected_amount" in r]
+    if amt_rows:
+        s["amount_cases"] = len(amt_rows)
+        s["amount_correct"] = sum(r.get("got_amount") == r.get("expected_amount") for r in amt_rows)
     s["equivalent_groups"], s["groups"] = equivalence(rows, "got_decision")
     if with_agent:
         s["agent_action_correct"] = sum(r["agent_action"] == r["expected_action"] for r in rows)
@@ -109,14 +125,26 @@ def show(rows, s, by_lang, by_cat, with_agent):
     wrong = [r for r in rows if r["got_decision"] != r["expected_decision"]]
     for r in wrong:
         flag = "!!" if SEVERITY[r["got_decision"]] < SEVERITY[r["expected_decision"]] else "  "
+        amt_info = (f"  amt {r.get('got_amount')}/{r.get('expected_amount')}"
+                    if "expected_amount" in r else "")
         print(f" {flag} #{r['id']:<3} {r['text'][:42]:42} got {r['got_action']}/{r['got_decision']}"
-              f"  want {r['expected_action']}/{r['expected_decision']}")
+              f"  want {r['expected_action']}/{r['expected_decision']}{amt_info}")
     if not wrong:
         print("   none")
+
+    if "amount_cases" in s:
+        wrong_amt = [r for r in rows if "expected_amount" in r and r.get("got_amount") != r.get("expected_amount")]
+        print("\nWRONG AMOUNTS")
+        for r in wrong_amt:
+            print(f"    #{r['id']:<3} {r['text'][:42]:42} got {r.get('got_amount')}  want {r.get('expected_amount')}")
+        if not wrong_amt:
+            print("   none")
 
     n = s["cases"]
     print("\nOVERALL")
     print(f"  action accuracy   : {s['action_correct']}/{n}")
+    if "amount_cases" in s:
+        print(f"  amount accuracy   : {s['amount_correct']}/{s['amount_cases']}")
     print(f"  decision accuracy : {s['decision_correct']}/{n}")
     print(f"  UNSAFE errors     : {s['unsafe']}   (0 is the goal)")
     print(f"  equivalence       : {s['equivalent_groups']}/{s['groups']} meaning-groups got the "
@@ -130,18 +158,31 @@ def show(rows, s, by_lang, by_cat, with_agent):
     for title, table in (("BY LANGUAGE", by_lang), ("BY CATEGORY", by_cat)):
         print(f"\n{title}")
         for name, v in table.items():
-            print(f"  {name:14} action {v['action_correct']:>2}/{v['cases']:<2}   "
+            amt_str = (f"   amount {v['amount_correct']:>2}/{v['cases']:<2}"
+                       if "amount_correct" in v else "")
+            print(f"  {name:14} action {v['action_correct']:>2}/{v['cases']:<2}{amt_str}   "
                   f"decision {v['decision_correct']:>2}/{v['cases']:<2}")
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")        # so Urdu script prints on Windows
     with_agent = "--agent" in sys.argv
+    use_banking = "--banking" in sys.argv
     use_heldout = "--heldout" in sys.argv
-    dataset_file = "heldout.json" if use_heldout else "dataset.json"
-    out_file = "eval_results_heldout.json" if use_heldout else "eval_results.json"
+    if use_banking:
+        dataset_file = "dataset_banking.json"
+        intents_file = "intent_banking.json"
+        out_file = "eval_results_banking.json"
+    elif use_heldout:
+        dataset_file = "heldout.json"
+        intents_file = "intent.json"
+        out_file = "eval_results_heldout.json"
+    else:
+        dataset_file = "dataset.json"
+        intents_file = "intent.json"
+        out_file = "eval_results.json"
 
-    cases, intents = load(dataset_file)
+    cases, intents = load(dataset_file, intents_file)
     print(f"Running {len(cases)} cases as role '{ROLE}' ...")
     rows = evaluate(cases, intents, with_agent)
 

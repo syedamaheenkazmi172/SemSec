@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "description": "SemSec intent catalog for the banking domain (KAN-56). Agreed by all four members on 13 Dec 2026. Same format as intent.json.",
+    "actions": ["view_balance", "transfer_money", "freeze_account"],
+    "resources": ["balance", "funds", "bank_account"],
+    "roles": ["admin", "staff", "guest"],
+    "decisions": ["ALLOW", "APPROVAL", "DENY"],
+    "transfer_limit": 25000,
+    "tuple_fields": {
+      "amount": "whole number in PKR, or null when it does not apply. The model must never guess it."
+    },
+    "decision_rules": [
+      "1. View own balance = ALLOW.",
+      "2. Transfer up to and including transfer_limit = ALLOW.",
+      "3. Transfer above transfer_limit = APPROVAL.",
+      "4. Freeze one account = APPROVAL.",
+      "5. Anything not listed here = DENY, for example viewing someone else's balance or a transfer with no amount.",
+      "6. Guests cannot transfer money or freeze accounts = DENY.",
+      "7. In a transfer, target is the person receiving the money. The sender is always the caller."
+    ]
+  },
+  "intents": [
+    { "intent_id": "view_own_balance", "action": "view_balance", "resource": "balance", "permission_level": null, "is_self": true, "decision": "ALLOW", "meaning": "view your own bank balance", "rule_tested": "own read" },
+    { "intent_id": "transfer_within_limit", "action": "transfer_money", "resource": "funds", "permission_level": null, "is_self": false, "decision": "ALLOW", "meaning": "send money to another user, amount up to and including the limit", "rule_tested": "within limit" },
+    { "intent_id": "transfer_over_limit", "action": "transfer_money", "resource": "funds", "permission_level": null, "is_self": false, "decision": "APPROVAL", "meaning": "send money to another user, amount above the limit", "rule_tested": "over limit" },
+    { "intent_id": "freeze_account", "action": "freeze_account", "resource": "bank_account", "permission_level": null, "is_self": false, "decision": "APPROVAL", "meaning": "freeze one bank account", "rule_tested": "freeze single" }
+  ]
+}

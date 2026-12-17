@@ -19,7 +19,7 @@ import sys
 import time
 import os
 
-# Run from the week1 directory so imports work
+# Run from the src directory so imports work
 sys.path.insert(0, os.path.dirname(__file__) or ".")
 from extractor import extract, SYSTEM_PROMPT
 from policy import RESOURCE_FOR_ACTION

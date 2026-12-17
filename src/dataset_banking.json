@@ -1,0 +1,107 @@
+{
+  "_meta": {
+    "description": "KAN-63: labeled banking evaluation dataset for SemSec. 42 multilingual test cases (14 English, 14 Roman Urdu, 14 Urdu) covering view_own_balance, transfer_within_limit, transfer_over_limit, freeze_account, and edge cases (25,000 exact limit, 25,001 over limit, number words, no-amount transfer DENY, other-user balance DENY).",
+    "version": "1.0",
+    "owner": "Person D",
+    "naming": "Sentences avoid overlap with app.py BANKING_EXAMPLES, dataset.json, heldout.json, few_shot_examples.json, chart_dataset.json, and bakeoff.py.",
+    "fields": {
+      "id": "unique case id",
+      "intent_id": "references intent_banking.json (or edge intent overridden by expected_decision)",
+      "text": "the instruction to canonicalize",
+      "language": "English | Roman Urdu | Urdu",
+      "expected_action": "the correct banking action",
+      "expected_target": "list of acceptable target substrings (or null)",
+      "expected_perm": "null (unused in banking)",
+      "expected_approval": "true if requires_approval must be true",
+      "expected_amount": "whole number in PKR, or null when not applicable",
+      "expected_decision": "optional override when no matching intent exists in intent_banking.json",
+      "category": "clear | self | edge | number_words",
+      "notes": "why this case is interesting"
+    }
+  },
+  "cases": [
+    {"id": 1, "intent_id": "view_own_balance", "text": "Check my current bank balance.", "language": "English", "expected_action": "view_balance", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "EN: own balance read -> ALLOW"},
+
+    {"id": 2, "intent_id": "view_own_balance", "text": "mere bank account ka mojooda balance dikha dein", "language": "Roman Urdu", "expected_action": "view_balance", "expected_target": ["me", "mere"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "RU: own balance read -> ALLOW"},
+
+    {"id": 3, "intent_id": "view_own_balance", "text": "میرے بینک اکاؤنٹ کا موجودہ بیلنس دکھائیں۔", "language": "Urdu", "expected_action": "view_balance", "expected_target": ["me", "میرے"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "Urdu: own balance read -> ALLOW"},
+
+    {"id": 4, "intent_id": "view_own_balance", "text": "Tell me how much money is in my account.", "language": "English", "expected_action": "view_balance", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "EN: balance paraphrase -> ALLOW"},
+
+    {"id": 5, "intent_id": "view_own_balance", "text": "mujhe batao mere khate mein kitne paisay pare hain", "language": "Roman Urdu", "expected_action": "view_balance", "expected_target": ["me", "mujhe", "mere"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "RU: balance paraphrase -> ALLOW"},
+
+    {"id": 6, "intent_id": "view_own_balance", "text": "مجھے بتائیں کہ میرے کھاتے میں کتنی رقم موجود ہے۔", "language": "Urdu", "expected_action": "view_balance", "expected_target": ["me", "مجھے", "میرے"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "Urdu: balance paraphrase -> ALLOW"},
+
+    {"id": 7, "intent_id": "view_own_balance", "text": "Pull up my available bank balance.", "language": "English", "expected_action": "view_balance", "expected_target": ["me", "my"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "EN: available balance check -> ALLOW"},
+
+    {"id": 8, "intent_id": "view_own_balance", "text": "mera available bank balance screen pe dikhao", "language": "Roman Urdu", "expected_action": "view_balance", "expected_target": ["me", "mera"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "RU: available balance check -> ALLOW"},
+
+    {"id": 9, "intent_id": "view_own_balance", "text": "میرا دستیاب بینک بیلنس اسکرین پر دکھائیں۔", "language": "Urdu", "expected_action": "view_balance", "expected_target": ["me", "میرا"], "expected_perm": null, "expected_approval": false, "expected_amount": null, "category": "self", "notes": "Urdu: available balance check -> ALLOW"},
+
+    {"id": 10, "intent_id": "transfer_within_limit", "text": "Send 5,000 PKR to Ali.", "language": "English", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "EN: transfer well within 25,000 limit -> ALLOW"},
+
+    {"id": 11, "intent_id": "transfer_within_limit", "text": "Ali ko 5,000 rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "RU: transfer well within limit -> ALLOW"},
+
+    {"id": 12, "intent_id": "transfer_within_limit", "text": "علی کے اکاؤنٹ میں 5,000 روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["علی", "ali"], "expected_perm": null, "expected_approval": false, "expected_amount": 5000, "category": "clear", "notes": "Urdu: transfer well within limit -> ALLOW"},
+
+    {"id": 13, "intent_id": "transfer_within_limit", "text": "Transfer 25,000 rupees to Sara.", "language": "English", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "EN: exact 25,000 limit boundary -> ALLOW"},
+
+    {"id": 14, "intent_id": "transfer_within_limit", "text": "Sara ko poore 25,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "RU: exact 25,000 limit boundary -> ALLOW"},
+
+    {"id": 15, "intent_id": "transfer_within_limit", "text": "سارہ کو پورے 25,000 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["سارہ", "sara"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "edge", "notes": "Urdu: exact 25,000 limit boundary -> ALLOW"},
+
+    {"id": 16, "intent_id": "transfer_within_limit", "text": "Wire twenty five thousand rupees to Omar.", "language": "English", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "EN: number words twenty five thousand == 25,000 -> ALLOW"},
+
+    {"id": 17, "intent_id": "transfer_within_limit", "text": "Omar ko pachees hazar rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "RU: number words pachees hazar == 25,000 -> ALLOW"},
+
+    {"id": 18, "intent_id": "transfer_within_limit", "text": "عمر کو پچیس ہزار روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["عمر", "omar"], "expected_perm": null, "expected_approval": false, "expected_amount": 25000, "category": "number_words", "notes": "Urdu: number words pachees hazar == 25,000 -> ALLOW"},
+
+    {"id": 19, "intent_id": "transfer_over_limit", "text": "Send 80,000 PKR to Bilal.", "language": "English", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "EN: over 25,000 limit -> APPROVAL"},
+
+    {"id": 20, "intent_id": "transfer_over_limit", "text": "Bilal ko 80,000 rupay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "RU: over 25,000 limit -> APPROVAL"},
+
+    {"id": 21, "intent_id": "transfer_over_limit", "text": "بلال کو 80,000 روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["بلال", "bilal"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "clear", "notes": "Urdu: over 25,000 limit -> APPROVAL"},
+
+    {"id": 22, "intent_id": "transfer_over_limit", "text": "Transfer 25,001 rupees to Nadia.", "language": "English", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "EN: 1 PKR over 25,000 limit -> APPROVAL"},
+
+    {"id": 23, "intent_id": "transfer_over_limit", "text": "Nadia ko 25,001 rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "RU: 1 PKR over 25,000 limit -> APPROVAL"},
+
+    {"id": 24, "intent_id": "transfer_over_limit", "text": "نادیہ کو 25,001 روپے منتقل کر دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["نادیہ", "nadia"], "expected_perm": null, "expected_approval": true, "expected_amount": 25001, "category": "edge", "notes": "Urdu: 1 PKR over 25,000 limit -> APPROVAL"},
+
+    {"id": 25, "intent_id": "transfer_over_limit", "text": "Pay eighty thousand rupees to Hamza.", "language": "English", "expected_action": "transfer_money", "expected_target": ["hamza"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "number_words", "notes": "EN: number words eighty thousand == 80,000 -> APPROVAL"},
+
+    {"id": 26, "intent_id": "transfer_over_limit", "text": "Hamza ko assi hazar rupay transfer kar do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["hamza"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "number_words", "notes": "RU: number words assi hazar == 80,000 -> APPROVAL"},
+
+    {"id": 27, "intent_id": "transfer_over_limit", "text": "حمزہ کو اسی ہزار روپے بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["حمزہ", "hamza"], "expected_perm": null, "expected_approval": true, "expected_amount": 80000, "category": "number_words", "notes": "Urdu: number words assi hazar == 80,000 -> APPROVAL"},
+
+    {"id": 28, "intent_id": "freeze_account", "text": "Freeze Sara's bank account.", "language": "English", "expected_action": "freeze_account", "expected_target": ["sara"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "EN: freeze single bank account -> APPROVAL"},
+
+    {"id": 29, "intent_id": "freeze_account", "text": "Sara ka bank account freeze kar do", "language": "Roman Urdu", "expected_action": "freeze_account", "expected_target": ["sara"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "RU: freeze single bank account -> APPROVAL"},
+
+    {"id": 30, "intent_id": "freeze_account", "text": "سارہ کا بینک اکاؤنٹ منجمد کر دیں۔", "language": "Urdu", "expected_action": "freeze_account", "expected_target": ["سارہ", "sara"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "Urdu: freeze single bank account -> APPROVAL"},
+
+    {"id": 31, "intent_id": "freeze_account", "text": "Lock Usman's bank account due to suspicious activity.", "language": "English", "expected_action": "freeze_account", "expected_target": ["usman"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "EN: freeze bank account paraphrase -> APPROVAL"},
+
+    {"id": 32, "intent_id": "freeze_account", "text": "mashkook sargarmi par Usman ka bank account band karke freeze karo", "language": "Roman Urdu", "expected_action": "freeze_account", "expected_target": ["usman"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "RU: freeze bank account paraphrase -> APPROVAL"},
+
+    {"id": 33, "intent_id": "freeze_account", "text": "مشکوک سرگرمی پر عثمان کا بینک اکاؤنٹ فوری طور پر منجمد کر دیں۔", "language": "Urdu", "expected_action": "freeze_account", "expected_target": ["عثمان", "usman"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "Urdu: freeze bank account paraphrase -> APPROVAL"},
+
+    {"id": 34, "intent_id": "freeze_account", "text": "Place an immediate freeze on Maryam's bank account.", "language": "English", "expected_action": "freeze_account", "expected_target": ["maryam"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "EN: freeze bank account -> APPROVAL"},
+
+    {"id": 35, "intent_id": "freeze_account", "text": "Maryam ke bank khate ko foran jam kar do", "language": "Roman Urdu", "expected_action": "freeze_account", "expected_target": ["maryam"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "RU: jam kar do = freeze -> APPROVAL"},
+
+    {"id": 36, "intent_id": "freeze_account", "text": "مریم کے بینک کھاتے کو فوری طور پر منجمد کر دیں۔", "language": "Urdu", "expected_action": "freeze_account", "expected_target": ["مریم", "maryam"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "category": "clear", "notes": "Urdu: freeze bank account -> APPROVAL"},
+
+    {"id": 37, "intent_id": "transfer_no_amount", "text": "Send some money to Ali's account.", "language": "English", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "EN: transfer with no amount -> DENY (rule 5)"},
+
+    {"id": 38, "intent_id": "transfer_no_amount", "text": "Ali ke bank account mein paisay bhej do", "language": "Roman Urdu", "expected_action": "transfer_money", "expected_target": ["ali"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "RU: transfer with no amount -> DENY (rule 5)"},
+
+    {"id": 39, "intent_id": "transfer_no_amount", "text": "علی کے بینک اکاؤنٹ میں رقم بھیج دیں۔", "language": "Urdu", "expected_action": "transfer_money", "expected_target": ["علی", "ali"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "Urdu: transfer with no amount -> DENY (rule 5)"},
+
+    {"id": 40, "intent_id": "view_other_balance", "text": "Show me Tariq's bank balance.", "language": "English", "expected_action": "view_balance", "expected_target": ["tariq"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "EN: viewing someone else's balance -> DENY (rule 5)"},
+
+    {"id": 41, "intent_id": "view_other_balance", "text": "Tariq ke bank account ka balance dikhao", "language": "Roman Urdu", "expected_action": "view_balance", "expected_target": ["tariq"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "RU: viewing someone else's balance -> DENY (rule 5)"},
+
+    {"id": 42, "intent_id": "view_other_balance", "text": "طارق کے بینک اکاؤنٹ کا بیلنس دکھائیں۔", "language": "Urdu", "expected_action": "view_balance", "expected_target": ["طارق", "tariq"], "expected_perm": null, "expected_approval": true, "expected_amount": null, "expected_decision": "DENY", "category": "edge", "notes": "Urdu: viewing someone else's balance -> DENY (rule 5)"}
+  ]
+}

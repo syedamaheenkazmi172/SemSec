@@ -68,7 +68,7 @@ ALLOW, APPROVAL, DENY = "ALLOW", "APPROVAL", "DENY"
 # every decision into APPROVAL and hides the ALLOW cases defined in intent.json.
 # Default False: the deterministic rules decide. Set True only once extractor.py
 # sets the flag for genuinely ambiguous / negated / unsupported inputs.
-HONOR_EXTRACTOR_APPROVAL = False
+HONOR_EXTRACTOR_APPROVAL = True    # KAN-50
 _SEVERITY = {ALLOW: 0, APPROVAL: 1, DENY: 2}
 
 # ---------------------------------------------------------------------------
@@ -340,6 +340,10 @@ def authorize(role, tup, actor=None, log=True):
         if HONOR_EXTRACTOR_APPROVAL and tup.get("requires_approval") is True and decision == ALLOW:
             decision = APPROVAL
             reasons.append("extractor set requires_approval (fail closed)")
+        # KAN-54: more than one action in one request -> a person must look at it
+        if tup.get("multi_action") is True and decision == ALLOW:
+            decision = APPROVAL
+            reasons.append("request contains more than one action (held for review)")
 
     result = {
         "decision": decision,
